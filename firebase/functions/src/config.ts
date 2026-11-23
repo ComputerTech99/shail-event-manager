@@ -4,14 +4,14 @@ export const REGION = "asia-south1";
 
 /** Bolna API key, used to place outbound calls. Secret Manager only. */
 export const BOLNA_API_KEY = defineSecret("BOLNA_API_KEY");
-/** Shared token Riya's custom tools send as `Authorization: Bearer <token>`. */
+/** Shared token Shail's custom tools send as `Authorization: Bearer <token>`. */
 export const TOOL_TOKEN = defineSecret("TOOL_TOKEN");
 /** Token Bolna's webhook sends (header `x-webhook-token` or `?token=`). */
 export const WEBHOOK_TOKEN = defineSecret("WEBHOOK_TOKEN");
 /** Token for the one-off seeding endpoint. Never given to Bolna. */
 export const ADMIN_TOKEN = defineSecret("ADMIN_TOKEN");
 
-/** Riya's Bolna agent ID, used when release_seat calls the next person. Not secret; lives in .env.<project>. */
+/** Shail's Bolna agent ID, used when release_seat calls the next person. Not secret; lives in .env.<project>. */
 export const BOLNA_AGENT_ID = defineString("BOLNA_AGENT_ID", { default: "" });
 /** Optional caller ID (E.164). Empty means the Bolna account default. */
 export const BOLNA_FROM_NUMBER = defineString("BOLNA_FROM_NUMBER", { default: "" });

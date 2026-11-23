@@ -1,5 +1,5 @@
 /**
- * Outbound dialer. Every Riya call (event launches and waitlist promotions) goes through
+ * Outbound dialer. Every Shail call (event launches and waitlist promotions) goes through
  * the `callQueue` collection so we never exceed Bolna's concurrent-call limit.
  *
  *   pending ──dispatch──▶ dialing ──Bolna accepted──▶ active ──webhook terminal──▶ done
@@ -292,7 +292,7 @@ export async function sweep(nowMs = Date.now()) {
   return recovered;
 }
 
-/** Queue a Riya call to every guest of an event whose status is in `statuses`. */
+/** Queue a Shail call to every guest of an event whose status is in `statuses`. */
 export async function launchEvent(
   eventId: string,
   opts: { statuses?: Status[]; dryRun?: boolean; force?: boolean },

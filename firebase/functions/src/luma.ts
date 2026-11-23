@@ -47,7 +47,7 @@ interface Geo {
   address?: string; city?: string; sublocality?: string; full_address?: string; short_address?: string;
 }
 
-/** Turn Luma's geo info into something Riya can say out loud. */
+/** Turn Luma's geo info into something Shail can say out loud. */
 export function speakableVenue(geo: Geo | null | undefined, visibility?: string): string {
   if (!geo) return "";
   const first = (geo.address ?? "").split(/\s+[:|]\s+|\s+-\s+/)[0]?.trim() ?? "";
@@ -91,7 +91,7 @@ export function parseLumaHtml(html: string, slug: string): LumaEvent {
 export async function fetchLumaEvent(rawUrl: string): Promise<LumaEvent> {
   const { url, slug } = parseLumaUrl(rawUrl);
   const res = await fetch(url, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; RiyaEventOps/1.0)", Accept: "text/html" },
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; ShailEventOps/1.0)", Accept: "text/html" },
     redirect: "follow",
     signal: AbortSignal.timeout(10_000),
   });

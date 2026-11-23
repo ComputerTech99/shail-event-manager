@@ -1,5 +1,5 @@
 /**
- * Inspect and update the live Bolna agent (Riya) from the prompt files in ../prompt.
+ * Inspect and update the live Bolna agent (Shail) from the prompt files in ../prompt.
  *
  *   npm run agent -- show                 # live config, tokens redacted
  *   npm run agent -- calls [n]            # last n call transcripts (default 3)
@@ -75,7 +75,7 @@ export function applyDesired(cfg: Record<string, any>, prompts: { system: string
     sampling_rate: 16000,
     encoding: "linear16",
     endpointing: 400,
-    keywords: "Riya:2,hackathon:2,veg:2,non-veg:2,Jain:2,solo:2,XS:2,XL:2,XXL:2",
+    keywords: "Shail:2,hackathon:2,veg:2,non-veg:2,Jain:2,solo:2,XS:2,XL:2,XXL:2",
   };
   tc.multilingual_config = null;
 
@@ -106,10 +106,10 @@ export function applyDesired(cfg: Record<string, any>, prompts: { system: string
 
 function loadPrompts() {
   return {
-    system: read("../prompt/riya-system.md"),
-    welcome: read("../prompt/riya-welcome.txt").trim(),
-    hangup: read("../prompt/riya-hangup.txt").trim(),
-    extraction: read("../prompt/riya-extraction.txt").trim(),
+    system: read("../prompt/shail-system.md"),
+    welcome: read("../prompt/shail-welcome.txt").trim(),
+    hangup: read("../prompt/shail-hangup.txt").trim(),
+    extraction: read("../prompt/shail-extraction.txt").trim(),
   };
 }
 

@@ -1,6 +1,6 @@
 /**
  * End-to-end check of the Firestore transactions against the emulator:
- *   firebase emulators:exec --only firestore --project demo-riya "npx tsx test/integration.emulator.ts"
+ *   firebase emulators:exec --only firestore --project demo-shail "npx tsx test/integration.emulator.ts"
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -44,7 +44,7 @@ async function main() {
   const counts = await runSeed({
     events: JSON.parse(readFileSync(join(seedDir, "events.json"), "utf8")),
     registrants,
-    promptEngine: [{ id: "riya", version: 1, systemPrompt: "x" }],
+    promptEngine: [{ id: "shail", version: 1, systemPrompt: "x" }],
   });
   assert.equal(counts.registrants, 7);
   assert.equal((await refs.seats("HACK2026").get()).get("held"), 4);

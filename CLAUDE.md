@@ -1,6 +1,6 @@
 # wisper-bolna
 
-Riya: a Bolna voice agent that calls hackathon registrants, with a Firebase backend.
+Shail: a Bolna voice agent that calls hackathon registrants, with a Firebase backend.
 
 - `firebase/` is the backend (this file's scope). Details in `firebase/README.md`.
 - `Ria Control/` is the Expo organiser dashboard (merged into this repo on 2026-11-15 via git subtree; it has its own CLAUDE.md). `.playwright-mcp/` is browser-tool output; don't modify it.
@@ -11,16 +11,16 @@ Riya: a Bolna voice agent that calls hackathon registrants, with a Firebase back
 - Functions: 2nd gen, TypeScript, **Node 22**. Node 20 was requested, but Google decommissioned it on 2026-10-30 and refuses deploys.
   - Stay on `firebase-admin@13`: version 14 needs Node 22+ engines and was pinned down earlier.
 - Base URL: `https://asia-south1-riya-event-ops-485f.cloudfunctions.net`. Functions: tools `lookupRegistrant`, `updateRegistrant`, `releaseSeat`; `bolnaWebhook`; admin `upsertEvent`, `importGuests`, `launchEvent`, `dialerStatus`, `adminSeed`; scheduled `dialerTick` (every minute). Admin CLI: `npm run event|import|launch|dialer` (see `firebase/README.md`).
-- Bolna agent **Riya**: `39099f1d-2f02-4586-b51d-5bc9f3884842`. It is the only agent on the account.
-  - **English** (user decision, 2026-11-15). Riya speaks natural Indian English throughout the call.
+- Bolna agent **Shail**: `39099f1d-2f02-4586-b51d-5bc9f3884842`. It is the only agent on the account.
+  - **English** (user decision, 2026-11-15). Shail speaks natural Indian English throughout the call.
   - Model `gpt-4.1-mini`. English STT and English TTS (`en-IN`). Plivo telephony.
   - Hangup by prompt is on. `pre_call_message` is `""` on all tools (omitting it makes Bolna insert a default filler). Calling window 10:00–20:00 (recipient time). Call summaries are on.
   - Tool values are always English.
-  - Prompt sources: `firebase/prompt/` (system, welcome, hangup, extraction), mirrored to `promptEngine/riya`.
+  - Prompt sources: `firebase/prompt/` (system, welcome, hangup, extraction), mirrored to `promptEngine/shail`.
   - Always place calls with all five variables. Without them, `registrant_id` is wrong and the model invents dates.
   - Prompt variables: `{name}`, `{registrant_id}`, `{event_name}`, `{event_date}`, `{venue}`.
 - Collections: `registrants`, `calls`, `seats`, `events`, `feedback`, `promptEngine`, `callQueue`.
-- **Multiple events**: Riya's variables are derived from `events/{id}` (name, spoken date, venue). New events start disabled.
+- **Multiple events**: Shail's variables are derived from `events/{id}` (name, spoken date, venue). New events start disabled.
 - **All outbound calls go through the `callQueue` dialer**: max 2 at once (Bolna limit, `MAX_CONCURRENT_CALLS`), 10–20 IST only, promotions first. Never call `placeCall` directly.
 - New HTTPS functions often return Cloud Run 401 HTML after their *first* deploy (public invoker not applied yet). Redeploy them with `--force`.
 - Luma public pages give event details only (`__NEXT_DATA__`). Guests come from the host's CSV export.
@@ -54,7 +54,7 @@ Use `--non-interactive` for deploys from Claude.
 
 ## Done (2026-11-15)
 
-- [x] Riya created on Bolna. Flow: hearing check → attendance → team and size (max 4) → food → T-shirt → one-sentence read-back → questions → warm close. One question at a time; English↔Hinglish switching; instant answer changes; callback times.
+- [x] Shail created on Bolna. Flow: hearing check → attendance → team and size (max 4) → food → T-shirt → one-sentence read-back → questions → warm close. One question at a time; English↔Hinglish switching; instant answer changes; callback times.
 - [x] Firebase project, Firestore (asia-south1), deny-all rules.
 - [x] Functions deployed. Every function requires a token (401 without it). `invoker: "public"` is set explicitly.
 - [x] lookup / update / release logic ported from the Apps Script version:
@@ -62,7 +62,7 @@ Use `--non-interactive` for deploys from Claude.
   - cancel-then-yes puts the person back on the waitlist rather than overbooking;
   - release promotes waitlist #1, renumbers the waitlist, updates `seats` and places a Bolna call to the promoted person.
 - [x] Webhook writes status, termination reason, duration, transcript, extracted data and the raw payload to `calls`. It ignores out-of-order deliveries and links the call to the registrant by `registrant_id` or phone. Feedback and caller questions also go to `feedback`.
-- [x] Extraction prompt set on the agent. Prompt source is in `firebase/prompt/` and is also seeded to `promptEngine/riya`.
+- [x] Extraction prompt set on the agent. Prompt source is in `firebase/prompt/` and is also seeded to `promptEngine/shail`.
 - [x] Seed script plus 1 event (`HACK2026`, capacity 4) and 7 registrants.
 - [x] Tests: 9 unit tests, emulator integration test, live smoke tests of all endpoints.
 - [x] `BOLNA_API_KEY` verified against the Bolna API (HTTP 200). Bad versions destroyed. The old Apps Script backend and old agents were removed.
@@ -70,7 +70,7 @@ Use `--non-interactive` for deploys from Claude.
 ## To do
 
 - [x] First live call (2026-11-15): flow worked. Fixed after it: hang-up, repeated fillers, stiffness, guessing, missing variables, English-only voice/transcriber.
-- [ ] **End-to-end call test**: put a real test number (the user's own) on R005 in `seed/registrants.json` and re-seed. Then call R001 and decline. Confirm Riya calls R005 and that both calls land in `calls`.
+- [ ] **End-to-end call test**: put a real test number (the user's own) on R005 in `seed/registrants.json` and re-seed. Then call R001 and decline. Confirm Shail calls R005 and that both calls land in `calls`.
   - Not yet verified live: Bolna's actual tool request body format, and the webhook payload.
 - [x] Multi-event support, Luma/CSV guest importer, launch with a 2-call concurrency dialer (2026-11-15). Unit + emulator tests and live dry runs pass.
 - [ ] Import the real event: `npm run event -- --luma <link> --capacity N`, then the Luma CSV via `npm run import`, then enable and launch. The `LUMA-1A2RJJ9R` dry run already reads the real hackathon page.

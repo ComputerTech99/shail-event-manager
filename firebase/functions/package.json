@@ -1,5 +1,5 @@
 {
-  "name": "riya-functions",
+  "name": "shail-functions",
   "private": true,
   "main": "lib/index.js",
   "engines": {
@@ -10,7 +10,7 @@
     "test": "node --import tsx --test test/*.test.ts",
     "seed": "tsx scripts/seed.ts",
     "deploy": "firebase deploy --only functions,firestore",
-    "test:emulator": "cd .. && firebase emulators:exec --only firestore --project demo-riya \"cd functions && npx tsx test/integration.emulator.ts\"",
+    "test:emulator": "cd .. && firebase emulators:exec --only firestore --project demo-shail \"cd functions && npx tsx test/integration.emulator.ts\"",
     "event": "tsx scripts/admin.ts event",
     "import": "tsx scripts/admin.ts import",
     "launch": "tsx scripts/admin.ts launch",
