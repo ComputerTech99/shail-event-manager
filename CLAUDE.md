@@ -74,6 +74,7 @@ Done:
 
 ## Runbook from 9:00 (pitch day)
 
+0. 9:00: user asks Claude to create the new GitHub repo `shail` (via `gh`), set it as `origin` and push. Firebase App Hosting deploys `web/` from that repo. **Live testing with the user: 15:00–16:00 IST**, so everything must be deployed before then.
 1. User: Firebase console → Authentication → turn off Anonymous and Email/Password; delete unknown users.
 2. `npm run agent -- sync --dry-run` → user OK → `npm run agent -- sync`.
 3. Deploy `bolnaWebhook` and `updateRegistrant` (Hindi answer mapping).
