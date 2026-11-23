@@ -1,5 +1,3 @@
-import { applicationDefault, getApp, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { onRequest, type Request } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
@@ -9,7 +7,7 @@ import {
   ADMIN_TOKEN, BOLNA_AGENT_ID, BOLNA_API_KEY, BOLNA_FROM_NUMBER, CALL_END_HOUR, CALL_START_HOUR, CALL_TIMEZONE,
   MAX_CONCURRENT_CALLS, REGION, TOOL_TOKEN, WEBHOOK_TOKEN,
 } from "./config";
-import { body, headerToken, onlyPost, requireToken, safeEqual } from "./http";
+import { body, onlyPost, requireToken } from "./http";
 import * as reg from "./registrants";
 import { saveExecution, type BolnaExecution } from "./webhook";
 import { runSeed, type SeedPayload } from "./seed";
@@ -209,93 +207,10 @@ export const dialerStatus = onRequest({ secrets: [ADMIN_TOKEN] }, admin(async (b
 /** Seeding endpoint used by scripts/seed.ts. */
 export const adminSeed = onRequest({ secrets: [ADMIN_TOKEN] }, admin(async (b) => runSeed(b as SeedPayload)));
 
-const ensureAuthApp = () => {
-  if (!getApps().length) initializeApp({ credential: applicationDefault() });
-  return getAuth();
-};
-
-async function enableFirebaseEmailAuth(): Promise<void> {
-  const cred = getApp().options.credential ?? applicationDefault();
-  const tok = await cred.getAccessToken();
-  const projectId = process.env.GCLOUD_PROJECT || "riya-event-ops-485f";
-  await fetch(
-    `https://identitytoolkit.googleapis.com/admin/v2/projects/${projectId}/config?updateMask=signIn.email,signIn.anonymous`,
-    {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${tok.access_token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        signIn: {
-          email: { enabled: true, passwordRequired: true },
-          anonymous: { enabled: true },
-        },
-      }),
-    },
-  );
-}
-
 /**
- * Organiser dashboard endpoint (`Ria Control`).
- * - `{ action: "organizerSignIn", email, password }`: enables Firebase Email/Password auth and provisions the
- *   organiser account in Firebase Auth so client `signInWithEmailAndPassword` and Firestore listeners work.
- * - `{ registrantId, reason: "call_now" | "retry" }`: requires a valid Firebase Auth ID token (or ADMIN_TOKEN)
- *   and enqueues the call in `callQueue` through the backend dialer (never calling Bolna directly).
+ * Organiser "Call now" / "Retry" / "Promote" from the Shail web server (server-to-server only).
+ * Body: { registrantId, reason: "call_now" | "retry" | "waitlist_promotion" }. Requires `Bearer $ADMIN_TOKEN`.
+ * Only enqueues into `callQueue`; the dialer places the call (max 2 at once, 10-20 IST, promotions first).
  */
-export const placeCall = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], timeoutSeconds: 60 }, async (req, res) => {
-  res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  if (req.method === "OPTIONS") {
-    res.status(204).send("");
-    return;
-  }
-  if (!onlyPost(req, res)) return;
-
-  try {
-    const b = body(req);
-    const auth = ensureAuthApp();
-
-    if (b.action === "organizerSignIn") {
-      const email = String(b.email ?? "organizer@shail.ai").trim().toLowerCase();
-      const password = String(b.password ?? "").trim();
-      if (!email.includes("@") || password.length < 6) {
-        res.status(400).json({ ok: false, message: "Enter a valid organiser email and password (6+ characters)." });
-        return;
-      }
-      await enableFirebaseEmailAuth().catch((e) => logger.warn("enableFirebaseEmailAuth", { err: String(e) }));
-
-      let user = await auth.getUserByEmail(email).catch(() => null);
-      if (!user) {
-        user = await auth.createUser({ email, password, displayName: "Shail Organiser" });
-      } else {
-        await auth.updateUser(user.uid, { password });
-      }
-      res.json({ ok: true, uid: user.uid, email: user.email });
-      return;
-    }
-
-    const token = headerToken(req);
-    const adminTok = ADMIN_TOKEN.value();
-    let authorized = Boolean(adminTok && token && safeEqual(token, adminTok));
-    if (!authorized && token) {
-      try {
-        await auth.verifyIdToken(token);
-        authorized = true;
-      } catch {
-        authorized = false;
-      }
-    }
-    if (!authorized) {
-      res.status(401).json({ ok: false, message: "Sign in as an organiser to place calls." });
-      return;
-    }
-
-    const result = await queueRegistrantCall(b.registrantId, b.reason, dialerDeps());
-    res.json({ ok: true, ...result });
-  } catch (err) {
-    logger.warn("placeCall error", { err: String(err) });
-    res.status(400).json({ ok: false, message: err instanceof Error ? err.message : String(err) });
-  }
-});
+export const placeCall = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], timeoutSeconds: 60 }, admin((b) =>
+  queueRegistrantCall(b.registrantId, b.reason, dialerDeps())));
