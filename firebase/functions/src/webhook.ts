@@ -1,7 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { COL } from "./config";
 import { firestore, refs } from "./db";
-import { normalise, normaliseId } from "./logic";
+import { normalise, normaliseId, statusFrom, type AgentField } from "./logic";
 
 /** Subset of Bolna's execution payload we rely on (see docs: post-call/execution-payload). */
 export interface BolnaExecution {
@@ -45,6 +45,31 @@ function extracted(v: BolnaExecution["extracted_data"]): Record<string, unknown>
   return v;
 }
 
+/**
+ * The extraction LLM may echo the caller's Hindi ("shayad", "shakahari", "double XL").
+ * Map those keys to our English enums; keep an unmappable value under raw_<key> instead of losing it.
+ * Free-text keys (caller_questions, feedback, callback_time, team_name) stay as said, in any language.
+ */
+export function canonicalExtraction(data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...data };
+  const blank = (v: unknown) => v == null || ["", "null", "none", "n/a"].includes(String(v).trim().toLowerCase());
+  const fix = (key: string, map: (v: string) => unknown) => {
+    if (!(key in data)) return;
+    const v = data[key];
+    if (blank(v)) { out[key] = null; return; }
+    const mapped = map(String(v));
+    out[key] = mapped ?? null;
+    if (mapped == null) out[`raw_${key}`] = v;
+  };
+  const via = (field: AgentField) => (v: string) => { const r = normalise(field, v, 99); return r.ok ? r.value : null; };
+  fix("attendance", (v) => { const s = statusFrom(v); return s === "confirmed" || s === "maybe" || s === "declined" ? s : null; });
+  fix("food_pref", via("food_pref"));
+  fix("tshirt_size", via("tshirt_size"));
+  fix("team_size", via("team_size"));
+  fix("language", via("language"));
+  return out;
+}
+
 /** Pure mapping from Bolna's payload to our Calls document. */
 export function mapExecution(p: BolnaExecution) {
   const tel = p.telephony_data ?? {};
@@ -64,7 +89,7 @@ export function mapExecution(p: BolnaExecution) {
     answeredByVoicemail: p.answered_by_voice_mail ?? null,
     transcript: p.transcript ?? "",
     summary: p.summary ?? null,
-    extractedData: extracted(p.extracted_data),
+    extractedData: canonicalExtraction(extracted(p.extracted_data)),
     recordingUrl: tel.recording_url ?? null,
     userNumber: p.user_number ?? tel.to_number ?? p.context_details?.recipient_phone_number ?? null,
     totalCost: num(p.total_cost),

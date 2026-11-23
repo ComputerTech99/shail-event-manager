@@ -99,40 +99,78 @@ export function isAgentField(f: string): f is AgentField {
   return Object.prototype.hasOwnProperty.call(FIELD_TO_DOC, f);
 }
 
+// ------------------------------------------------------------------ spoken answers (English, Hindi, Hinglish)
+
+/** Lower-case words, keeping Devanagari letters and vowel marks. */
+function tokens(v: string): string[] {
+  return v.toLowerCase().split(/[^\p{L}\p{M}\p{N}-]+/u).filter(Boolean);
+}
+/** True if any phrase occurs as whole words in the text. */
+function has(v: string, phrases: string[]): boolean {
+  const t = ` ${tokens(v).join(" ")} `;
+  return phrases.some((p) => t.includes(` ${tokens(p).join(" ")} `));
+}
+
+const MAYBE = ["maybe", "not sure", "shayad", "shaayad", "शायद", "pata nahi", "pata nahin", "पता नहीं", "dekhte hain", "देखते हैं", "sure nahi"];
+const DECLINED = [
+  "no", "nope", "declined", "not coming", "can't come", "cannot come", "won't", "nahi", "nahin", "nai", "नहीं", "नही",
+];
+const CONFIRMED = [
+  "yes", "yeah", "yep", "sure", "definitely", "confirmed", "attending", "coming", "haan", "han", "haa", "ha", "ji",
+  "हाँ", "हां", "जी", "pakka", "पक्का", "aaunga", "aaungi", "aaenge", "aayenge", "aa raha", "aa rahi", "aa rahe",
+  "आऊँगा", "आऊंगा", "आऊँगी", "आऊंगी", "आ रहा", "आ रही",
+];
+
+/** Attendance from a spoken answer. "Not sure" beats "no", which beats "yes" ("nahi aa paunga" has no yes-word). */
+export function statusFrom(v: string): Status | null {
+  if (has(v, MAYBE)) return "maybe";
+  if (has(v, DECLINED)) return "declined";
+  if (has(v, CONFIRMED)) return "confirmed";
+  return null;
+}
+
+export function foodFrom(v: string): string | null {
+  if (has(v, ["non-veg", "non veg", "nonveg", "non-vegetarian", "non vegetarian", "maansahari", "mansahari", "मांसाहारी", "नॉन वेज", "नॉन-वेज", "नॉनवेज"])) return "non-veg";
+  if (has(v, ["jain", "जैन"])) return "jain";
+  if (has(v, ["veg", "vegetarian", "shakahari", "shaakahari", "शाकाहारी", "वेज"])) return "veg";
+  return null;
+}
+
+const SIZE_WORDS: Record<string, string> = {
+  EXTRASMALL: "XS", SMALL: "S", MEDIUM: "M", LARGE: "L", EXTRALARGE: "XL", "2XL": "XXL", DOUBLEXL: "XXL",
+  DOUBLEEXTRALARGE: "XXL", XXLARGE: "XXL",
+  "स्मॉल": "S", "मीडियम": "M", "मिडियम": "M", "लार्ज": "L", "एक्सएल": "XL", "एक्स्ट्रालार्ज": "XL", "डबलएक्सएल": "XXL",
+};
+
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, solo: 1,
+  ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, akela: 1, akeli: 1, akele: 1,
+  "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "अकेला": 1, "अकेली": 1,
+};
+
 export function normalise(field: AgentField, raw: unknown, maxTeamSize = DEFAULT_MAX_TEAM_SIZE): Result<string | number> {
   const v = String(raw ?? "").trim();
   if (!v) return { ok: false, message: "Value is empty. Ask the caller again." };
   const low = v.toLowerCase();
   switch (field) {
     case "status": {
-      const map: Record<string, Status> = {
-        yes: "confirmed", confirmed: "confirmed", attending: "confirmed",
-        maybe: "maybe", no: "declined", declined: "declined", registered: "registered",
-      };
-      const s = map[low];
+      if (low === "registered") return { ok: true, value: "registered" };
+      const s = statusFrom(v);
       return s ? { ok: true, value: s } : { ok: false, message: "Status must be confirmed, maybe or declined." };
     }
     case "food_pref": {
-      const f = low.replace(/[\s_]+/g, "-");
-      const map: Record<string, string> = {
-        veg: "veg", vegetarian: "veg", "non-veg": "non-veg", nonveg: "non-veg",
-        "non-vegetarian": "non-veg", jain: "jain",
-      };
-      return map[f] ? { ok: true, value: map[f] } : { ok: false, message: "Food preference must be veg, non-veg or jain." };
+      const f = foodFrom(v);
+      return f ? { ok: true, value: f } : { ok: false, message: "Food preference must be veg, non-veg or jain." };
     }
     case "tshirt_size": {
-      const words: Record<string, string> = { EXTRALARGE: "XL", LARGE: "L", MEDIUM: "M", SMALL: "S", "2XL": "XXL", EXTRASMALL: "XS" };
-      const compact = v.toUpperCase().replace(/[\s-]+/g, "");
-      const s = words[compact] ?? compact;
+      const compact = v.toUpperCase().replace(/[\s-]+/g, "").replace(/SIZE$/, "");
+      const s = SIZE_WORDS[compact] ?? compact;
       return TSHIRT_SIZES.includes(s)
         ? { ok: true, value: s }
         : { ok: false, message: `T-shirt size must be one of ${TSHIRT_SIZES.join(", ")}.` };
     }
     case "team_size": {
-      const words: Record<string, number> = {
-        one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, solo: 1,
-      };
-      const n = words[low] ?? parseInt(v, 10);
+      const n = tokens(v).map((t) => NUMBER_WORDS[t] ?? (/^\d+$/.test(t) ? Number(t) : NaN)).find(Number.isFinite) ?? NaN;
       if (!Number.isFinite(n) || n < 1) return { ok: false, message: `Team size must be a number from 1 to ${maxTeamSize}.` };
       if (n > maxTeamSize) {
         return {
@@ -144,9 +182,9 @@ export function normalise(field: AgentField, raw: unknown, maxTeamSize = DEFAULT
     }
     case "language": {
       const map: Record<string, string> = {
-        english: "english", en: "english",
+        english: "english", en: "english", hindi: "hindi", hi: "hindi", hinglish: "hinglish", mixed: "hinglish",
       };
-      return map[low] ? { ok: true, value: map[low] } : { ok: false, message: "Language must be english." };
+      return map[low] ? { ok: true, value: map[low] } : { ok: false, message: "Language must be english, hindi or hinglish." };
     }
     default:
       return { ok: true, value: v };

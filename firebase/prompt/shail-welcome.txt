@@ -1,1 +1,1 @@
-Hi {name}! This is Shail from the {event_name} team. Can you hear me clearly?
+Hi {name}! This is Shail from the {event_name} team. Hope you can hear me okay?
