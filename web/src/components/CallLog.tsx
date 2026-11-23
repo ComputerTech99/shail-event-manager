@@ -18,29 +18,32 @@ export function parseTranscript(transcript: string, durationSec: number | null, 
   const words = rows.map((m) => Math.max(3, m[2].split(/\s+/).length));
   const total = words.reduce((a, b) => a + b, 0) || 1;
   const span = Math.max(durationSec ?? 0, rows.length * 3);
-  const want: [string, unknown][] = [
-    ['attending', extracted.intent ?? extracted.attendance],
-    ['team', extracted.team_size],
-    ['food', extracted.food_pref],
-    ['t-shirt', extracted.tshirt_size],
+  /** [tag, extracted value, what Shail's question must mention, how the answer must match]. */
+  const esc = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const want: [string, unknown, RegExp, (v: string, t: string) => boolean][] = [
+    ['attending', extracted.intent ?? extracted.attendance, /joining|coming|attend|count on|आ रहे|aa rahe/i,
+      (_v, t) => /\b(yes|yeah|haan|coming|sure|pakka|can't|cannot|not sure|nahi|shayad)\b|हाँ|नहीं|शायद/i.test(t)],
+    ['team', extracted.team_size, /how many|कितने|kitne/i, (v, t) => new RegExp(`(^|\\D)${esc(v)}(\\D|$)`).test(t) || /\b(one|two|three|four|solo|ek|do|teen|chaar)\b/i.test(t)],
+    ['food', extracted.food_pref, /veg|food|खाना|lunch/i, (v, t) => new RegExp(`(^|\\s)${esc(v)}\\b`, 'i').test(t)],
+    ['t-shirt', extracted.tshirt_size, /t-shirt|size/i, (v, t) => new RegExp(`\\b${esc(v)}\\b`, 'i').test(t) || /medium|large|small|double xl/i.test(t)],
   ];
   const used = new Set<string>();
   let acc = 0;
+  let lastAgent = '';
   return rows.map((m, i) => {
     const who = /assistant|agent|bot/i.test(m[1]) ? 'agent' : 'caller';
     const text = m[2].trim();
     const at = Math.round((acc / total) * span);
     acc += words[i];
     const tags: string[] = [];
-    if (who === 'caller') {
-      const low = text.toLowerCase();
-      for (const [k, v] of want) {
-        if (v == null || used.has(k)) continue;
+    if (who === 'agent') lastAgent = text;
+    else {
+      for (const [k, v, asked, matches] of want) {
+        if (v == null || used.has(k) || !asked.test(lastAgent)) continue;
         const val = String(v);
-        const hit = k === 'attending'
-          ? /\b(yes|yeah|haan|coming|sure|can't|cannot|not sure|nahi)\b/i.test(text)
-          : low.includes(val.toLowerCase()) || (k === 'team' && /^\s*\d/.test(text));
-        if (hit) { tags.push(`${k}: ${k === 'attending' ? (val === 'confirmed' ? 'yes' : val) : val}`); used.add(k); }
+        if (!matches(val, text)) continue;
+        tags.push(`${k}: ${k === 'attending' ? (val === 'confirmed' ? 'yes' : val === 'cancelled' ? 'no' : val) : val}`);
+        used.add(k);
       }
     }
     return { who, text, at, lang: langOf(text), tags };

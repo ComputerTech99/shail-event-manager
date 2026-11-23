@@ -2,10 +2,7 @@ import { cx } from '@/lib/cx';
 
 const RAMP = " .:;,1ls5S0$";
 
-/** Decorative ASCII-art wave, as printed across the deck. Deterministic, so server and client match. */
-export function AsciiWave({ cols = 120, rows = 18, seed = 1, className, crest = 0.45 }: {
-  cols?: number; rows?: number; seed?: number; className?: string; crest?: number;
-}) {
+function waveLines(cols: number, rows: number, seed: number, crest: number): string[] {
   const lines: string[] = [];
   let s = seed * 9301 + 49297;
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
@@ -21,6 +18,14 @@ export function AsciiWave({ cols = 120, rows = 18, seed = 1, className, crest = 
     }
     lines.push(line);
   }
+  return lines;
+}
+
+/** Decorative ASCII-art wave, as printed across the deck. Deterministic, so server and client match. */
+export function AsciiWave({ cols = 120, rows = 18, seed = 1, className, crest = 0.45 }: {
+  cols?: number; rows?: number; seed?: number; className?: string; crest?: number;
+}) {
+  const lines = waveLines(cols, rows, seed, crest);
   return (
     <pre aria-hidden className={cx('mono pointer-events-none select-none overflow-hidden text-[8px] leading-[9px]', className)}>
       {lines.join('\n')}

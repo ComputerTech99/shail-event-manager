@@ -60,7 +60,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       setNotice({ text: e instanceof Error ? e.message : String(e), tone: 'error' });
     } finally {
-      setPending(({ [key]: _, ...rest }) => rest);
+      setPending((p) => {
+        const next = { ...p };
+        delete next[key];
+        return next;
+      });
     }
   }, []);
 
@@ -92,10 +96,11 @@ export function useData(): Ctx {
 
 /** Re-renders every `ms`; drives clocks and elapsed timers. */
 export function useNow(ms = 1000) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0); // 0 on the server; real time after mount
   useEffect(() => {
+    const first = setTimeout(() => setNow(Date.now()), 0);
     const t = setInterval(() => setNow(Date.now()), ms);
-    return () => clearInterval(t);
+    return () => { clearTimeout(first); clearInterval(t); };
   }, [ms]);
   return now;
 }
