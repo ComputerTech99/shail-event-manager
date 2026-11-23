@@ -14,7 +14,8 @@
     "event": "tsx scripts/admin.ts event",
     "import": "tsx scripts/admin.ts import",
     "launch": "tsx scripts/admin.ts launch",
-    "dialer": "tsx scripts/admin.ts dialer"
+    "dialer": "tsx scripts/admin.ts dialer",
+    "agent": "tsx scripts/agent.ts"
   },
   "dependencies": {
     "firebase-admin": "^13.10.0",

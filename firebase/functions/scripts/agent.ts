@@ -3,7 +3,7 @@
  *
  *   npm run agent -- show                 # live config, tokens redacted
  *   npm run agent -- calls [n]            # last n call transcripts (default 3)
- *   npm run agent -- sync [--dry-run]     # push English prompts, voice and transcriber config
+ *   npm run agent -- sync [--dry-run]     # push prompts + voice config (src/voice.ts); dry run prints a diff
  *
  * The Bolna API key is read in memory from Secret Manager (`firebase functions:secrets:access`)
  * or $BOLNA_API_KEY, and is never printed.
@@ -11,6 +11,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BRAND } from "../src/brand";
+import { LLM, SYNTHESIZER, TRANSCRIBER, TURN_TAKING } from "../src/voice";
 
 const PROJECT = "riya-event-ops-485f";
 const root = join(__dirname, "..");
@@ -59,27 +61,26 @@ function redact(v: unknown, key = ""): unknown {
 }
 
 export function applyDesired(cfg: Record<string, any>, prompts: { system: string; welcome: string; hangup: string; extraction: string }) {
+  cfg.agent_name = BRAND.agentName;
   cfg.agent_welcome_message = prompts.welcome;
   const task = cfg.tasks?.[0];
   if (!task) throw new Error("Agent has no task_1");
   const tc = task.tools_config ?? {};
 
-  if (tc.synthesizer?.provider_config) {
-    tc.synthesizer.provider_config.language = "en-IN";
-  }
-  tc.transcriber = {
-    provider: "deepgram",
-    model: "nova-2",
-    language: "en",
+  const { buffer_size, provider, ...providerConfig } = SYNTHESIZER;
+  tc.synthesizer = {
+    ...(tc.synthesizer ?? {}),
+    provider,
     stream: true,
-    sampling_rate: 16000,
-    encoding: "linear16",
-    endpointing: 400,
-    keywords: "Shail:2,hackathon:2,veg:2,non-veg:2,Jain:2,solo:2,XS:2,XL:2,XXL:2",
+    buffer_size,
+    provider_config: { ...(tc.synthesizer?.provider_config ?? {}), ...providerConfig },
   };
+  tc.transcriber = { ...(tc.transcriber ?? {}), ...TRANSCRIBER, language_hints: [...TRANSCRIBER.language_hints] };
+  // One STT and one TTS handle both languages, so no per-language provider switching (Bolna: only then is it needed).
   tc.multilingual_config = null;
 
   if (tc.llm_agent?.llm_config) {
+    Object.assign(tc.llm_agent.llm_config, LLM);
     tc.llm_agent.llm_config.extraction_details = prompts.extraction;
   }
 
@@ -95,12 +96,7 @@ export function applyDesired(cfg: Record<string, any>, prompts: { system: string
   }
   task.tools_config = tc;
 
-  const conv = task.task_config ?? {};
-  conv.backchanneling = false;
-  conv.use_fillers = false;
-  conv.call_cancellation_prompt = prompts.hangup;
-  conv.check_user_online_message = "Hello, can you hear me?";
-  task.task_config = conv;
+  task.task_config = { ...(task.task_config ?? {}), ...TURN_TAKING, call_cancellation_prompt: prompts.hangup };
   return cfg;
 }
 
@@ -111,6 +107,18 @@ function loadPrompts() {
     hangup: read("../prompt/shail-hangup.txt").trim(),
     extraction: read("../prompt/shail-extraction.txt").trim(),
   };
+}
+
+/** Leaf-level diff of two JSON values: "path: before -> after". */
+export function diff(a: unknown, b: unknown, path = ""): string[] {
+  const isObj = (v: unknown) => v !== null && typeof v === "object";
+  if (isObj(a) && isObj(b)) {
+    const keys = new Set([...Object.keys(a as object), ...Object.keys(b as object)]);
+    return [...keys].flatMap((k) => diff((a as any)[k], (b as any)[k], path ? `${path}.${k}` : k));
+  }
+  if (JSON.stringify(a) === JSON.stringify(b)) return [];
+  const show = (v: unknown) => { const t = JSON.stringify(v) ?? "undefined"; return t.length > 160 ? `${t.slice(0, 157)}...` : t; };
+  return [`${path}: ${show(a)} -> ${show(b)}`];
 }
 
 function summarise(a: Record<string, any>) {
@@ -161,7 +169,11 @@ async function main() {
     applyDesired(cfg, prompts);
     const body = { agent_config: cfg, agent_prompts: { task_1: { system_prompt: prompts.system } } };
     if (rest.includes("--dry-run")) {
-      console.log(JSON.stringify(redact(summarise({ ...body, agent_config: cfg })), null, 2));
+      const before = redact(summarise(live));
+      const after = redact(summarise({ ...cfg, agent_prompts: body.agent_prompts }));
+      console.log(diff(before, after).join("\n") || "(no changes)");
+      const oldPrompt = String((live as any).agent_prompts?.task_1?.system_prompt ?? (live as any).agent_prompts ?? "");
+      console.log(`system_prompt: ${oldPrompt === prompts.system ? "unchanged" : `changed (${oldPrompt.length} -> ${prompts.system.length} chars)`}`);
       console.log(`(dry run; backup of live config at ${backup})`);
       return;
     }
