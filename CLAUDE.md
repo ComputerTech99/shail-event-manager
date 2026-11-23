@@ -80,7 +80,7 @@ Done:
 3. Deploy `bolnaWebhook` and `updateRegistrant` (Hindi answer mapping).
 4. Rotate `TOOL_TOKEN` / `WEBHOOK_TOKEN`; update the agent; redeploy.
 5. User places the 8 calls in `firebase/functions/test/voice-scenarios.md` (10:00–20:00 IST window) → `npm run agent -- calls 8` → fix prompts → re-sync. Record the script-convention result here.
-6. Part 2: `web/` Next.js dashboard (`shail-web`). Order: data layer + Mission Control → Calls + Call detail → `/demo` → Waitlist, Inbox, Insights → Setup wizard. Deploy on Firebase App Hosting.
+6. Part 2: `web/` Next.js dashboard (`shail-web`). Design reference: `docs/design.md` (Red Hat Display + JetBrains Mono, paper #F4F4F1, ink #111111, blue #6B8FB8). Mission Control copies deck slide 8. Order: data layer + Mission Control → Calls + Call detail → `/demo` → Waitlist, Inbox, Insights → Setup wizard. Deploy on Firebase App Hosting.
 7. Part 3: brand config, README rewrite, secret scan, package rename. Part 4: final CLAUDE.md + `web/CLAUDE.md`; delete the Expo docs after the user OKs removing `Ria Control/`.
 8. Rehearse the 60-second demo.
 
