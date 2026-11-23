@@ -1,4 +1,4 @@
-# Riya: Autonomous Voice Event-Ops Agent + Ria Control
+# Shail: Autonomous Voice Event-Ops Agent + Ria Control
 
 [![Live dashboard](https://img.shields.io/badge/demo-live%20dashboard-4F46E5?style=flat-square)](https://riya-event-ops-485f.web.app)
 [![Bolna](https://img.shields.io/badge/voice-Bolna-6D28D9?style=flat-square)](https://bolna.ai)
@@ -10,7 +10,7 @@
 
 **Built for Build Out Loud: A Wispr Flow × Bolna Hackathon** · [Event page](https://luma.com/1a2rjj9r)
 
-Riya is a voice agent that phones every registrant of an event and does the work organisers normally do by hand:
+Shail is a voice agent that phones every registrant of an event and does the work organisers normally do by hand:
 
 - confirms who is actually coming;
 - collects team name, team size, food preference and T-shirt size;
@@ -35,7 +35,7 @@ This repository contains the whole system:
 ## Table of contents
 
 1. [The problem](#the-problem)
-2. [What a call with Riya sounds like](#what-a-call-with-riya-sounds-like)
+2. [What a call with Shail sounds like](#what-a-call-with-shail-sounds-like)
 3. [Architecture](#architecture)
 4. [The waitlist chain](#the-waitlist-chain-the-core-idea)
 5. [The dialer](#the-dialer-2-call-concurrency-queue)
@@ -62,32 +62,32 @@ Every spot has to be confirmed by phone or WhatsApp, and every team, food and T-
 
 The result: empty seats, wrong food counts and a waitlist that never gets used.
 
-**Riya turns that into a background process.** The organiser imports the guest list and presses *Launch*. Riya calls everyone, at most two at a time, records answers in the database while the caller is still talking, and keeps the event full on her own.
+**Shail turns that into a background process.** The organiser imports the guest list and presses *Launch*. Shail calls everyone, at most two at a time, records answers in the database while the caller is still talking, and keeps the event full on her own.
 
 ---
 
-## What a call with Riya sounds like
+## What a call with Shail sounds like
 
-Riya speaks natural Indian English. She can switch to Hinglish if the caller does, and sounds like a friendly college senior on the organising team, not a call centre.
+Shail speaks natural Indian English. She can switch to Hinglish if the caller does, and sounds like a friendly college senior on the organising team, not a call centre.
 
 ```
-Riya:   Hi Aman! This is Riya from the HACK2026 team. Can you hear me okay?
+Shail:   Hi Aman! This is Shail from the HACK2026 team. Can you hear me okay?
 Aman:   Yeah, hi.
         └─ lookup_registrant → still_needed: [status, team_name, team_size, food_pref, tshirt_size]
-Riya:   Will you be joining us at HACK2026 on Sunday, 13 December?
+Shail:   Will you be joining us at HACK2026 on Sunday, 13 December?
 Aman:   Yes, I'll be there.
         └─ update_registrant(status = confirmed)
-Riya:   Nice. What's your team called? If you're solo, just say solo.
+Shail:   Nice. What's your team called? If you're solo, just say solo.
 Aman:   Byte Busters.                         └─ update_registrant(team_name)
-Riya:   How many of you in the team? Max is four.
+Shail:   How many of you in the team? Max is four.
 Aman:   Five actually.                        └─ update_registrant(team_size=5) → ok:false, limit 4
-Riya:   Ah, teams can be four max — how many will it be?
+Shail:   Ah, teams can be four max — how many will it be?
 Aman:   Okay, four.                           └─ update_registrant(team_size=4)
-Riya:   Veg, non-veg or Jain?   …   And your T-shirt size? XS to XXL.
-Riya:   So that's team Byte Busters, four of you, veg food and a medium T-shirt. All good?
+Shail:   Veg, non-veg or Jain?   …   And your T-shirt size? XS to XXL.
+Shail:   So that's team Byte Busters, four of you, veg food and a medium T-shirt. All good?
 Aman:   Make it large.                        └─ update_registrant(tshirt_size=L)
-Riya:   Done. Any questions about the event?
-Riya:   Awesome, you're all set! See you on Sunday. Bye!
+Shail:   Done. Any questions about the event?
+Shail:   Awesome, you're all set! See you on Sunday. Bye!
 ```
 
 **Call flow:**
@@ -100,13 +100,13 @@ Riya:   Awesome, you're all set! See you on Sunday. Bye!
 7. The caller's questions.
 8. A warm one-line close.
 
-**Behaviour rules** (from [`riya-system.md`](./firebase/prompt/riya-system.md)):
+**Behaviour rules** (from [`shail-system.md`](./firebase/prompt/shail-system.md)):
 - One question per turn. Short answers like "veg" or "M" count as complete answers.
 - She **never asks again for something already known**: `lookup_registrant` returns `still_needed`.
 - Answers are saved **the moment they're clear**. If the caller changes one, even after the read-back, the new value is saved immediately.
 - If an answer is unclear, she asks again instead of guessing. She uses only the event facts she was given and never invents prizes, timings or rules.
 - **Busy?** She asks for a callback time and saves it. **Maybe?** She saves `maybe` and when they'll know. **No?** She asks gently for one reason, calls `release_seat` and ends the call kindly.
-- She hangs up cleanly after the closing line, or as soon as the caller says bye. Bolna's hangup-by-prompt option is on, with a dedicated [hangup prompt](./firebase/prompt/riya-hangup.txt).
+- She hangs up cleanly after the closing line, or as soon as the caller says bye. Bolna's hangup-by-prompt option is on, with a dedicated [hangup prompt](./firebase/prompt/shail-hangup.txt).
 
 Every call is personalised with five variables built from the event and registrant records: `{name}`, `{registrant_id}`, `{event_name}`, `{event_date}` (spoken form, e.g. "Sunday, 13 December 2026") and `{venue}`.
 
@@ -129,7 +129,7 @@ flowchart LR
     end
 
     subgraph Bolna["Bolna Voice AI + Plivo"]
-        Agent["Riya\ngpt-4.1-mini · nova-2 · bulbul:v3"]
+        Agent["Shail\ngpt-4.1-mini · nova-2 · bulbul:v3"]
     end
 
     Phone(("Registrant's phone"))
@@ -159,7 +159,7 @@ The design rules behind it:
 ```mermaid
 sequenceDiagram
     participant A as Aman (registered)
-    participant R as Riya (Bolna)
+    participant R as Shail (Bolna)
     participant F as releaseSeat
     participant DB as Firestore
     participant Q as callQueue dialer
@@ -174,7 +174,7 @@ sequenceDiagram
     deactivate F
     R->>A: No worries, thanks for letting us know. Bye!
     Q->>P: dial as soon as a slot is free
-    Note over P: Riya: "Good news — a seat opened up for you!"
+    Note over P: Shail: "Good news — a seat opened up for you!"
 ```
 
 - **One transaction.** The cancellation, the promotion, the waitlist renumbering and the seat counters all succeed together or not at all. Two people cancelling at the same moment can't both promote the same waitlisted person.
@@ -206,12 +206,12 @@ pending ──claim (transaction)──▶ dialing ──Bolna accepted──▶
 
 ## Mid-call tools
 
-Riya calls three authenticated HTTPS endpoints while she's talking (`Authorization: Bearer $TOOL_TOKEN`). Tool arguments are always English values, whatever language the caller is speaking.
+Shail calls three authenticated HTTPS endpoints while she's talking (`Authorization: Bearer $TOOL_TOKEN`). Tool arguments are always English values, whatever language the caller is speaking.
 
 | Tool | Input | What it does |
 | :--- | :--- | :--- |
-| `lookup_registrant` | `registrant_id` | Returns the known answers, event details and **`still_needed`**, the list of questions Riya may still ask, in order. |
-| `update_registrant` | `registrant_id, field, value` | Validates and normalises one answer: `status` (confirmed/maybe/declined), `team_name`, `team_size` (1–event max), `food_pref` (veg/non-veg/jain), `tshirt_size` (XS–XXL), `callback_time`, `notes`. Invalid input returns `ok:false` with a message Riya says out loud in her own words. |
+| `lookup_registrant` | `registrant_id` | Returns the known answers, event details and **`still_needed`**, the list of questions Shail may still ask, in order. |
+| `update_registrant` | `registrant_id, field, value` | Validates and normalises one answer: `status` (confirmed/maybe/declined), `team_name`, `team_size` (1–event max), `food_pref` (veg/non-veg/jain), `tshirt_size` (XS–XXL), `callback_time`, `notes`. Invalid input returns `ok:false` with a message Shail says out loud in her own words. |
 | `release_seat` | `registrant_id, reason` | Cancels the caller's seat and starts the [waitlist chain](#the-waitlist-chain-the-core-idea). |
 
 `pre_call_message` is set to `""` on every tool. Without that, Bolna inserts a robotic "please wait" filler before each tool call.
@@ -225,7 +225,7 @@ Riya calls three authenticated HTTPS endpoints while she's talking (`Authorizati
 - Stores **status, termination reason, who hung up, duration, transcript, summary, recording URL, extracted data, status history and the raw payload** in `calls/{executionId}`.
 - **Ignores out-of-order deliveries.** A late "ringing" event can't overwrite "completed".
 - Links the call to the registrant by `registrant_id`, falling back to the phone number.
-- **Fills in answers** from Bolna's post-call extraction ([`riya-extraction.txt`](./firebase/prompt/riya-extraction.txt)) as structured JSON: attendance, team, size, food, T-shirt, callback time, caller questions and feedback. Anything a tool call missed still reaches the registrant record.
+- **Fills in answers** from Bolna's post-call extraction ([`shail-extraction.txt`](./firebase/prompt/shail-extraction.txt)) as structured JSON: attendance, team, size, food, T-shirt, callback time, caller questions and feedback. Anything a tool call missed still reaches the registrant record.
 - Writes caller questions and feedback to `feedback/{executionId}` for the organiser inbox.
 - Marks the queue item `done` and dials the next queued call.
 
@@ -234,12 +234,12 @@ Riya calls three authenticated HTTPS endpoints while she's talking (`Authorizati
 ## Multi-event & Luma import
 
 - **Events** live in `events/{id}`: name, date, time zone, speakable venue, full address, capacity, max team size and an `enabled` switch. New events start **disabled**, so nothing is dialled by accident.
-- **Luma import:** `upsertEvent` takes a public Luma link and reads the page's `__NEXT_DATA__` / JSON-LD to get the title, start time, time zone and address. Riya's `event_name`, `event_date` and `venue` variables come straight from that.
+- **Luma import:** `upsertEvent` takes a public Luma link and reads the page's `__NEXT_DATA__` / JSON-LD to get the title, start time, time zone and address. Shail's `event_name`, `event_date` and `venue` variables come straight from that.
 - **Guest import:** `importGuests` takes the host's Luma CSV export (the `luma` preset), or any CSV with a custom column mapping (Google Forms, Devfolio, Eventbrite…). How rows are handled:
   - Approved guests become registered, and pending ones go to the waitlist.
   - Rows without a status fill capacity first, then the waitlist.
   - Phone numbers are normalised to E.164.
-  - Guest IDs are deterministic (`EVENTID-<hash>`), so **re-importing is safe** and never resets answers Riya has already collected.
+  - Guest IDs are deterministic (`EVENTID-<hash>`), so **re-importing is safe** and never resets answers Shail has already collected.
 - **Dry runs everywhere:** import and launch both support `--dry-run`, which shows counts and sample call variables before anything is written or dialled.
 
 ---
@@ -271,7 +271,7 @@ An Expo app ([`Ria Control/`](./Ria%20Control)) that runs on the web (deployed t
 | `calls` | `{executionId}` | status, terminationReason, hangupBy, durationSec, transcript, extractedData, summary, recordingUrl, statusHistory[], registrantId, trigger, rawJson |
 | `callQueue` | `{id}` | registrantId, eventId, reason, priority, status, attempts, notBeforeMs, createdAtMs, startedAtMs, allowedStatuses |
 | `feedback` | `{executionId}` | feedback, callerQuestions |
-| `promptEngine` | `riya` | system prompt, welcome message, extraction prompt (mirrors [`firebase/prompt/`](./firebase/prompt)) |
+| `promptEngine` | `shail` | system prompt, welcome message, extraction prompt (mirrors [`firebase/prompt/`](./firebase/prompt)) |
 
 Registrant statuses: `registered`, `confirmed`, `maybe`, `declined`, `waitlist`, `cancelled`.
 
@@ -385,7 +385,7 @@ npm run deploy            # expo export -p web && firebase deploy --only hosting
 ├── README.md
 ├── firebase/                         # Backend
 │   ├── firebase.json · firestore.rules · firestore.indexes.json
-│   ├── prompt/                       # Riya: system, welcome, hangup and extraction prompts
+│   ├── prompt/                       # Shail: system, welcome, hangup and extraction prompts
 │   └── functions/
 │       ├── src/
 │       │   ├── index.ts              # 11 HTTPS + scheduled functions

@@ -1,19 +1,19 @@
-# Riya backend (Firebase)
+# Shail backend (Firebase)
 
 Project `riya-event-ops-485f` · Cloud Functions 2nd gen · Node 22 · `asia-south1` · TypeScript.
-Bolna agent **Riya**: `39099f1d-2f02-4586-b51d-5bc9f3884842`.
+Bolna agent **Shail**: `39099f1d-2f02-4586-b51d-5bc9f3884842`.
 
 Base URL: `https://asia-south1-riya-event-ops-485f.cloudfunctions.net`
 
 | Function | Used by | Auth |
 |---|---|---|
-| `lookupRegistrant` `{registrant_id}` | Riya tool `lookup_registrant` | `Authorization: Bearer $TOOL_TOKEN` |
-| `updateRegistrant` `{registrant_id, field, value}` | Riya tool `update_registrant` | same |
-| `releaseSeat` `{registrant_id, reason}` | Riya tool `release_seat`; promotes waitlist #1 and places a Bolna call to them | same |
+| `lookupRegistrant` `{registrant_id}` | Shail tool `lookup_registrant` | `Authorization: Bearer $TOOL_TOKEN` |
+| `updateRegistrant` `{registrant_id, field, value}` | Shail tool `update_registrant` | same |
+| `releaseSeat` `{registrant_id, reason}` | Shail tool `release_seat`; promotes waitlist #1 and places a Bolna call to them | same |
 | `bolnaWebhook` | Bolna agent webhook → `calls` (+ `feedback`); frees a dialer slot when a call ends | `?token=$WEBHOOK_TOKEN` or `x-webhook-token` header |
 | `upsertEvent` `{eventId?, lumaUrl?, event?}` | Create/update an event (from a public Luma link or by hand) | `Authorization: Bearer $ADMIN_TOKEN` |
 | `importGuests` `{eventId, csv\|rows, mapping, lumaUrl?, event?, dryRun?}` | Generic guest importer (column mapping; preset `luma`) | admin |
-| `launchEvent` `{eventId, statuses?, dryRun?, force?}` | Queue a Riya call to every registered guest | admin |
+| `launchEvent` `{eventId, statuses?, dryRun?, force?}` | Queue a Shail call to every registered guest | admin |
 | `dialerStatus` `{eventId?}` | Queue counts | admin |
 | `dialerTick` | Every minute: recover stuck slots, keep dialling | scheduler |
 | `adminSeed` | `npm run seed` | admin |
@@ -21,7 +21,7 @@ Base URL: `https://asia-south1-riya-event-ops-485f.cloudfunctions.net`
 ## Multiple events
 
 Each `events/{eventId}` holds `name` (full name), `date` (YYYY-MM-DD), `startAt?`, `timezone`, `venue` (short, speakable), `fullAddress?`,
-`capacity`, `maxTeamSize`, `enabled`. Riya's call variables are derived from it: `event_name` = name, `event_date` = spoken date
+`capacity`, `maxTeamSize`, `enabled`. Shail's call variables are derived from it: `event_name` = name, `event_date` = spoken date
 ("Sunday, 13 December 2026"), `venue`. New events start **disabled**; launch and the dialer only call guests of enabled events
 (disabling pauses that event's queue).
 
@@ -57,7 +57,7 @@ npm run dialer -- --event LUMA-ABC123
 - `calls/{executionId}`: status, terminationReason, hangupBy, durationSec, transcript, extractedData, summary, recordingUrl, statusHistory[], registrantId, trigger, rawJson
 - `feedback/{executionId}`: feedback and callerQuestions from the call's extracted data
 - `callQueue/{id}`: dialer items (pending → dialing → active → done | failed | skipped | timeout)
-- `promptEngine/riya`: system prompt, welcome message, extraction prompt (source in `prompt/`)
+- `promptEngine/shail`: system prompt, welcome message, extraction prompt (source in `prompt/`)
 
 Statuses: `registered`, `confirmed`, `maybe`, `declined`, `waitlist`, `cancelled`.
 

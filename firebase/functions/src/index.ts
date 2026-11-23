@@ -47,7 +47,7 @@ const admin = (handler: (b: Record<string, unknown>, req: Request) => Promise<un
     }
   };
 
-// ------------------------------------------------------------------ Riya's tools
+// ------------------------------------------------------------------ Shail's tools
 
 /** Custom tool: lookup_registrant { registrant_id } */
 export const lookupRegistrant = onRequest({ secrets: [TOOL_TOKEN] }, async (req, res) => {
@@ -155,7 +155,7 @@ export const importGuests = onRequest({ secrets: [ADMIN_TOKEN], timeoutSeconds: 
 }));
 
 /**
- * Queue a Riya call to every guest of an event. Body: { eventId, statuses?: ["registered"], dryRun?, force? }.
+ * Queue a Shail call to every guest of an event. Body: { eventId, statuses?: ["registered"], dryRun?, force? }.
  * The dialer keeps at most MAX_CONCURRENT_CALLS (2) calls running and only dials inside calling hours.
  */
 export const launchEvent = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], timeoutSeconds: 120 }, admin(async (b) => {
@@ -258,7 +258,7 @@ export const placeCall = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], time
     const auth = ensureAuthApp();
 
     if (b.action === "organizerSignIn") {
-      const email = String(b.email ?? "organizer@riya.ai").trim().toLowerCase();
+      const email = String(b.email ?? "organizer@shail.ai").trim().toLowerCase();
       const password = String(b.password ?? "").trim();
       if (!email.includes("@") || password.length < 6) {
         res.status(400).json({ ok: false, message: "Enter a valid organiser email and password (6+ characters)." });
@@ -268,7 +268,7 @@ export const placeCall = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], time
 
       let user = await auth.getUserByEmail(email).catch(() => null);
       if (!user) {
-        user = await auth.createUser({ email, password, displayName: "Riya Organiser" });
+        user = await auth.createUser({ email, password, displayName: "Shail Organiser" });
       } else {
         await auth.updateUser(user.uid, { password });
       }

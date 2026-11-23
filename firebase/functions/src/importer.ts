@@ -100,7 +100,7 @@ export function planImport(event: EventInfo, rows: Row[], mapping: ColumnMapping
     seen.add(id);
     if (!phone) {
       plan.stats.invalidPhones++;
-      plan.warnings.push(`Row ${n} (${name}): phone "${rawPhone}" is not a valid number; Riya can't call them.`);
+      plan.warnings.push(`Row ${n} (${name}): phone "${rawPhone}" is not a valid number; Shail can't call them.`);
     }
 
     const sourceStatus = mapGuestStatus(cell(row, mapping.status));

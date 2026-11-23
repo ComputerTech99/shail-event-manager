@@ -26,7 +26,7 @@ export interface Registrant {
 
 export interface EventInfo {
   id: string;
-  /** Full event name, spoken by Riya as {event_name}. */
+  /** Full event name, spoken by Shail as {event_name}. */
   name: string;
   /** Local event date "YYYY-MM-DD" (legacy: free text, spoken as-is). */
   date: string;
@@ -59,7 +59,7 @@ export function spokenDate(e: Pick<EventInfo, "date" | "startAt" | "timezone">):
   return `${get("weekday")}, ${get("day")} ${get("month")} ${get("year")}`;
 }
 
-/** Riya's five call variables, derived from the registrant and their event. */
+/** Shail's five call variables, derived from the registrant and their event. */
 export function callVariables(r: Pick<Registrant, "id" | "name">, e: EventInfo | null): Record<string, string> {
   return {
     name: r.name,
@@ -83,7 +83,7 @@ export const FIELD_TO_DOC = {
 } as const;
 export type AgentField = keyof typeof FIELD_TO_DOC;
 
-/** Questions Riya asks, in call-flow order. */
+/** Questions Shail asks, in call-flow order. */
 export const QUESTION_FIELDS = ["status", "team_name", "team_size", "food_pref", "tshirt_size"] as const;
 
 export const TSHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
@@ -153,7 +153,7 @@ export function normalise(field: AgentField, raw: unknown, maxTeamSize = DEFAULT
   }
 }
 
-/** What Riya already knows vs. still has to ask. */
+/** What Shail already knows vs. still has to ask. */
 export function summarise(r: Registrant) {
   const answered: Record<(typeof QUESTION_FIELDS)[number], boolean> = {
     status: r.status === "confirmed",

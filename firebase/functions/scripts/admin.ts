@@ -89,10 +89,10 @@ async function main() {
         const toolToken = /^TOOL_TOKEN=(.+)$/m.exec(secretsRaw)?.[1]?.trim() ?? "";
         const webhookToken = /^WEBHOOK_TOKEN=(.+)$/m.exec(secretsRaw)?.[1]?.trim() ?? "";
         const root = join(__dirname, "..");
-        const welcome = readFileSync(join(root, "../prompt/riya-welcome.txt"), "utf8").trim();
-        const systemPrompt = readFileSync(join(root, "../prompt/riya-system.md"), "utf8");
-        const hangupPrompt = readFileSync(join(root, "../prompt/riya-hangup.txt"), "utf8").trim();
-        const extractionPrompt = readFileSync(join(root, "../prompt/riya-extraction.txt"), "utf8").trim();
+        const welcome = readFileSync(join(root, "../prompt/shail-welcome.txt"), "utf8").trim();
+        const systemPrompt = readFileSync(join(root, "../prompt/shail-system.md"), "utf8");
+        const hangupPrompt = readFileSync(join(root, "../prompt/shail-hangup.txt"), "utf8").trim();
+        const extractionPrompt = readFileSync(join(root, "../prompt/shail-extraction.txt"), "utf8").trim();
 
         const getRes = await fetch("https://api.bolna.ai/v2/agent/39099f1d-2f02-4586-b51d-5bc9f3884842", {
           headers: { Authorization: `Bearer ${key}` },
@@ -121,7 +121,7 @@ async function main() {
           sampling_rate: 16000,
           encoding: "linear16",
           endpointing: 400,
-          keywords: "Riya:2,hackathon:2,veg:2,non-veg:2,Jain:2,solo:2,XS:2,XL:2,XXL:2",
+          keywords: "Shail:2,hackathon:2,veg:2,non-veg:2,Jain:2,solo:2,XS:2,XL:2,XXL:2",
         };
         task.tools_config.api_tools = {
           tools: [
@@ -202,7 +202,7 @@ async function main() {
 
         const putBody = {
           agent_config: {
-            agent_name: "Riya",
+            agent_name: "Shail",
             agent_welcome_message: welcome,
             webhook_url: `https://asia-south1-riya-event-ops-485f.cloudfunctions.net/bolnaWebhook?token=${webhookToken}`,
             agent_type: "other",
