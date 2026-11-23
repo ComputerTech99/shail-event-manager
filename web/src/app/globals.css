@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* Shail tokens, sampled from the pitch deck (docs/design.md). Colour carries meaning only. */
+:root {
+  --paper: #f4f4f1;
+  --panel: #ffffff;
+  --ink: #111111;
+  --blue: #6b8fb8;
+  --blue-ink: #111111;
+  --line: #d4d4cf;
+  --muted: #60605f;
+  --faint: #9a9a96;
+  --track: #e6e6e1;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121211; --panel: #1a1a19; --ink: #f1f1ec; --line: #2f2f2d; --muted: #a2a29c;
+    --faint: #6e6e6a; --track: #262624; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121211; --panel: #1a1a19; --ink: #f1f1ec; --line: #2f2f2d; --muted: #a2a29c;
+  --faint: #6e6e6a; --track: #262624; color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-blue: var(--blue);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-track: var(--track);
+  --font-sans: var(--font-display), var(--font-deva), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), var(--font-deva), ui-monospace, monospace;
+  --radius-pill: 999px;
+}
+
+html { background: var(--paper); }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "kern";
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tnum { font-variant-numeric: tabular-nums; }
+.display { letter-spacing: -0.035em; line-height: 0.95; }
+.headline { letter-spacing: -0.025em; line-height: 1.05; }
+
+/* Hairline frame: cells separated by 1px rules, like the deck. */
+.frame { border: 1px solid var(--line); }
+.rule-t { border-top: 1px solid var(--line); }
+.rule-b { border-bottom: 1px solid var(--line); }
+.rule-l { border-left: 1px solid var(--line); }
+.rule-r { border-right: 1px solid var(--line); }
+
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+::selection { background: var(--blue); color: #111; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
