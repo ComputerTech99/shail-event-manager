@@ -1,91 +1,92 @@
-# wisper-bolna
+# Shail
 
-Shail: a Bolna voice agent that calls hackathon registrants, with a Firebase backend.
+Shail is an event-ops platform: a Bolna voice agent, also named **Shail** (female voice), calls event registrants to confirm attendance, collect team / food / T-shirt answers, and refill freed seats from the waitlist. Team Encrypted: Ojash Kumar Gupta, Aditya Kumar, Satyam. Ideathon pitch: **24 Nov 2026**.
 
-- `firebase/` is the backend (this file's scope). Details in `firebase/README.md`.
-- `Ria Control/` is the Expo organiser dashboard (merged into this repo on 2026-11-15 via git subtree; it has its own CLAUDE.md). `.playwright-mcp/` is browser-tool output; don't modify it.
+- `firebase/`: backend (Cloud Functions, Firestore, prompts, agent sync script). Details in `firebase/README.md`.
+- `Ria Control/`: old Expo dashboard, being replaced by `web/` (Next.js, not built yet). Ask before deleting it. Its hosting stays live until `web/` is verified.
+
+## Repository
+
+- Fresh git history (user's choice on 2026-11-24). Branch `main`. **No remote yet.** The old `riya-event-ops` GitHub repo must never be pushed to.
+- Not tracked: `firebase/.secrets.local` (tokens), `**/*.local.json` (agent backups), `node_modules`, `lib/`.
+- `firebase/functions/.env.riya-event-ops-485f` **is** tracked: non-secret params only (agent ID, caller ID, dialer limits).
+
+## Legacy identifiers (do not rename; the user decided to keep this Firebase setup)
+
+- Firebase project `riya-event-ops-485f` (Blaze, `asia-south1`). It also names the `.env.<projectId>` file and every function URL: `https://asia-south1-riya-event-ops-485f.cloudfunctions.net/<fn>`.
+- Bolna agent ID `39099f1d-2f02-4586-b51d-5bc9f3884842` (the only agent on the account). Its name is still "Riya" on Bolna until the next `sync`.
+- Firestore collections: `registrants`, `calls`, `seats`, `events`, `feedback`, `promptEngine` (doc `shail`; the old doc `riya` can be deleted after a re-seed), `callQueue`.
 
 ## Key facts
 
-- Firebase project: `riya-event-ops-485f` (Blaze plan). Firestore and all functions are in `asia-south1`.
-- Functions: 2nd gen, TypeScript, **Node 22**. Node 20 was requested, but Google decommissioned it on 2026-10-30 and refuses deploys.
-  - Stay on `firebase-admin@13`: version 14 needs Node 22+ engines and was pinned down earlier.
-- Base URL: `https://asia-south1-riya-event-ops-485f.cloudfunctions.net`. Functions: tools `lookupRegistrant`, `updateRegistrant`, `releaseSeat`; `bolnaWebhook`; admin `upsertEvent`, `importGuests`, `launchEvent`, `dialerStatus`, `adminSeed`; scheduled `dialerTick` (every minute). Admin CLI: `npm run event|import|launch|dialer` (see `firebase/README.md`).
-- Bolna agent **Shail**: `39099f1d-2f02-4586-b51d-5bc9f3884842`. It is the only agent on the account.
-  - **English** (user decision, 2026-11-15). Shail speaks natural Indian English throughout the call.
-  - Model `gpt-4.1-mini`. English STT and English TTS (`en-IN`). Plivo telephony.
-  - Hangup by prompt is on. `pre_call_message` is `""` on all tools (omitting it makes Bolna insert a default filler). Calling window 10:00–20:00 (recipient time). Call summaries are on.
-  - Tool values are always English.
-  - Prompt sources: `firebase/prompt/` (system, welcome, hangup, extraction), mirrored to `promptEngine/shail`.
-  - Always place calls with all five variables. Without them, `registrant_id` is wrong and the model invents dates.
-  - Prompt variables: `{name}`, `{registrant_id}`, `{event_name}`, `{event_date}`, `{venue}`.
-- Collections: `registrants`, `calls`, `seats`, `events`, `feedback`, `promptEngine`, `callQueue`.
-- **Multiple events**: Shail's variables are derived from `events/{id}` (name, spoken date, venue). New events start disabled.
-- **All outbound calls go through the `callQueue` dialer**: max 2 at once (Bolna limit, `MAX_CONCURRENT_CALLS`), 10–20 IST only, promotions first. Never call `placeCall` directly.
-- New HTTPS functions often return Cloud Run 401 HTML after their *first* deploy (public invoker not applied yet). Redeploy them with `--force`.
-- Luma public pages give event details only (`__NEXT_DATA__`). Guests come from the host's CSV export.
+- Functions: 2nd gen, TypeScript, **Node 22**, `firebase-admin@13` (14 needs newer engines).
+- Functions: tools `lookupRegistrant`, `updateRegistrant`, `releaseSeat`; `bolnaWebhook`; admin `upsertEvent`, `importGuests`, `launchEvent`, `dialerStatus`, `adminSeed`, `placeCall`; scheduled `dialerTick` (every minute).
+- **All outbound calls go through the `callQueue` dialer**: max 2 at once (Bolna limit), **10:00–20:00 IST only**, promotions first. Nothing calls Bolna directly except the dialer.
+- `placeCall` = enqueue only, `Bearer $ADMIN_TOKEN` only (server-to-server; the web server will hold the token).
+- **Firestore rules are deny-all** (deployed 2026-11-24). Browsers never read Firestore; servers use the Admin SDK.
+- Calls need all five variables: `{name}`, `{registrant_id}`, `{event_name}`, `{event_date}`, `{venue}`. They are derived from `events/{id}`.
+- New HTTPS functions can return Cloud Run 401 HTML after their first deploy. Redeploy with `--force`.
+- Luma public pages give event details only. Guests come from the host's CSV export.
+
+## Voice decisions (bilingual; the 2026-11-15 "English only" decision is reversed)
+
+Source of truth: `firebase/functions/src/voice.ts`. Applied only by `npm run agent -- sync`.
+
+- **STT**: Sarvam `saaras:v4`, language `hi` (Bolna rejects `hi-IN` for Sarvam), `language_hints: [en, hi]`. Built for Hindi–English code-switching. Bolna documents Deepgram nova-3 as English-only.
+- **TTS**: Sarvam `bulbul:v3`, voice `priya` (female; already used on live calls), language `hi-IN`. One voice for the whole call. Alternatives to audition: kavya, ritu, simran, shreya.
+- **Script convention**: Hindi in Devanagari, English in Latin, in the same sentence (Sarvam's guidance; romanised Hindi degrades bulbul). **Not yet verified by ear**: test call 1 checks that pure English still sounds natural under `hi-IN`. Fallback if not: `multilingual_config` with the same voice in `en-IN`/`hi-IN`.
+- `multilingual_config: null`: Bolna needs it only to switch providers per language, and one STT and one TTS cover both languages.
+- **Turn-taking**: endpointing 400 ms (Hindi speakers pause mid-sentence). Interruption needs **2 words** (was 1), so "haan" or "hmm" backchannels don't cut Shail off. Fillers and backchanneling off.
+- **LLM**: `gpt-4.1-mini` (~150 ms TTFT, among Bolna's fastest), temperature 0.3, max_tokens 150 (Devanagari costs 2–3× tokens per word).
+- **Prompt policy**: open in English; mirror the caller into natural Hinglish (never shuddh Hindi); feminine grammar ("करूँगी"); ≤20 words per turn; numbers and sizes as words; ≤3 options; **tool values and saved data always English**. The webhook's `canonicalExtraction` and `normalise` map Hindi answers to the English enums as a safety net.
+
+## Bolna gotchas
+
+- MCP `update_agent` **silently ignores `tasks`** (tools, LLM, transcriber, voice). Use `npm run agent -- sync` (REST PUT; backs up the live config to `scripts/.agent-backup-*.local.json`). Always `--dry-run` first and show the user the diff.
+- MCP `get_agent` prints the tool and webhook tokens in plain text. Prefer `npm run agent -- show` (redacted).
+- The MCP cannot place calls or manage numbers.
+- `pre_call_message` must be `""` on every tool, or Bolna inserts a filler.
 
 ## Secrets: never hardcode, never print
 
-- Secret Manager (`defineSecret`): `BOLNA_API_KEY` (only version 4 is live), `TOOL_TOKEN`, `WEBHOOK_TOKEN`, `ADMIN_TOKEN`.
-- Local copies of the three tokens are in `firebase/.secrets.local` (gitignored, mode 600). Read them only when the user approves.
-- After changing a secret, redeploy the functions that use it. They pin the version at deploy time.
-- `functions/.env.riya-event-ops-485f` holds `BOLNA_AGENT_ID` and `BOLNA_FROM_NUMBER`. These are not secrets. Deploy needs the file to exist.
-
-## Bolna MCP gotchas
-
-- The claude.ai Bolna connector's `update_agent` **silently ignores `tasks`** (tools, LLM, transcriber).
-  - To change those, recreate the agent with `create_agent`, then update `BOLNA_AGENT_ID` and redeploy `releaseSeat`.
-  - Also update the webhook URL and delete the old agent.
-  - Prompt, welcome message and webhook URL *can* be updated in place.
-- `create_agent` accepts `tools_config.api_tools = {tools: [...], tools_params: {name: {method, url, api_token, param}}}`. `param` is a JSON string with `%(name)s` placeholders.
-- The connector cannot place calls or manage phone numbers. Calls go through the REST API `POST https://api.bolna.ai/call`, which `releaseSeat` uses.
+- Secret Manager: `BOLNA_API_KEY`, `TOOL_TOKEN`, `WEBHOOK_TOKEN`, `ADMIN_TOKEN`. Local copies in `firebase/.secrets.local` (mode 600; read only with user approval).
+- After changing a secret, redeploy the functions that use it (they pin the version at deploy time).
+- ⚠️ **Rotate `TOOL_TOKEN` and `WEBHOOK_TOKEN`**: they have appeared in session transcripts twice (2026-11-15 and 2026-11-24). Rotating means updating the agent's tool `api_token` and `webhook_url` too.
 
 ## Commands (from `firebase/functions`)
 
 ```
-npm test                 # unit tests (pure logic, webhook mapping)
-npm run test:emulator    # Firestore transaction tests on emulator (Java 21 installed)
-npm run deploy           # or: firebase deploy --only functions[:name] --project riya-event-ops-485f
-ADMIN_TOKEN=... npm run seed -- <base>/adminSeed   # resets registrants/events/seats/promptEngine
+npm test                          # unit tests (23)
+npx tsc --noEmit                  # typecheck
+npm run test:emulator             # Firestore transaction tests (needs Java 21)
+npm run agent -- show             # live agent config, redacted
+npm run agent -- sync --dry-run   # diff of what sync would change; then: npm run agent -- sync
+npm run agent -- calls 8          # last 8 transcripts
+firebase deploy --only functions:<name> --project riya-event-ops-485f --non-interactive
 ```
 
-Use `--non-interactive` for deploys from Claude.
+## Status (2026-11-24, ~2 am)
 
-## Done (2026-11-15)
+Done:
+- [x] Fresh repo; product and agent renamed Riya → Shail (except the legacy identifiers above).
+- [x] **Security fix deployed**: deny-all rules; open `organizerSignIn` removed; `placeCall` is ADMIN_TOKEN-only. Unauthenticated probes return 401.
+- [x] Part 1 code (commit `5c3136e`): `voice.ts`, bilingual prompts, Hindi answer mapping with 6 new tests, `voice-scenarios.md`, dry-run diff in `agent.ts`. **Not yet synced or deployed.**
 
-- [x] Shail created on Bolna. Flow: hearing check → attendance → team and size (max 4) → food → T-shirt → one-sentence read-back → questions → warm close. One question at a time; English↔Hinglish switching; instant answer changes; callback times.
-- [x] Firebase project, Firestore (asia-south1), deny-all rules.
-- [x] Functions deployed. Every function requires a token (401 without it). `invoker: "public"` is set explicitly.
-- [x] lookup / update / release logic ported from the Apps Script version:
-  - validation and the team-size limit;
-  - cancel-then-yes puts the person back on the waitlist rather than overbooking;
-  - release promotes waitlist #1, renumbers the waitlist, updates `seats` and places a Bolna call to the promoted person.
-- [x] Webhook writes status, termination reason, duration, transcript, extracted data and the raw payload to `calls`. It ignores out-of-order deliveries and links the call to the registrant by `registrant_id` or phone. Feedback and caller questions also go to `feedback`.
-- [x] Extraction prompt set on the agent. Prompt source is in `firebase/prompt/` and is also seeded to `promptEngine/shail`.
-- [x] Seed script plus 1 event (`HACK2026`, capacity 4) and 7 registrants.
-- [x] Tests: 9 unit tests, emulator integration test, live smoke tests of all endpoints.
-- [x] `BOLNA_API_KEY` verified against the Bolna API (HTTP 200). Bad versions destroyed. The old Apps Script backend and old agents were removed.
+## Runbook from 9:00 (pitch day)
 
-## To do
+1. User: Firebase console → Authentication → turn off Anonymous and Email/Password; delete unknown users.
+2. `npm run agent -- sync --dry-run` → user OK → `npm run agent -- sync`.
+3. Deploy `bolnaWebhook` and `updateRegistrant` (Hindi answer mapping).
+4. Rotate `TOOL_TOKEN` / `WEBHOOK_TOKEN`; update the agent; redeploy.
+5. User places the 8 calls in `firebase/functions/test/voice-scenarios.md` (10:00–20:00 IST window) → `npm run agent -- calls 8` → fix prompts → re-sync. Record the script-convention result here.
+6. Part 2: `web/` Next.js dashboard (`shail-web`). Order: data layer + Mission Control → Calls + Call detail → `/demo` → Waitlist, Inbox, Insights → Setup wizard. Deploy on Firebase App Hosting.
+7. Part 3: brand config, README rewrite, secret scan, package rename. Part 4: final CLAUDE.md + `web/CLAUDE.md`; delete the Expo docs after the user OKs removing `Ria Control/`.
+8. Rehearse the 60-second demo.
 
-- [x] First live call (2026-11-15): flow worked. Fixed after it: hang-up, repeated fillers, stiffness, guessing, missing variables, English-only voice/transcriber.
-- [ ] **End-to-end call test**: put a real test number (the user's own) on R005 in `seed/registrants.json` and re-seed. Then call R001 and decline. Confirm Shail calls R005 and that both calls land in `calls`.
-  - Not yet verified live: Bolna's actual tool request body format, and the webhook payload.
-- [x] Multi-event support, Luma/CSV guest importer, launch with a 2-call concurrency dialer (2026-11-15). Unit + emulator tests and live dry runs pass.
-- [ ] Import the real event: `npm run event -- --luma <link> --capacity N`, then the Luma CSV via `npm run import`, then enable and launch. The `LUMA-1A2RJJ9R` dry run already reads the real hackathon page.
-- [ ] Ria Control dashboard: switch off mock data and read `events`, `registrants`, `calls`, `callQueue`. Its "Call now" should enqueue via the dialer rather than call Bolna directly.
-- [ ] Optional `BOLNA_FROM_NUMBER` (E.164) caller ID. Empty means the account default.
-- [ ] Callback scheduling: `callback_time` is free text. The dialer could enqueue it with `notBeforeMs` once the time is parsed.
-- [ ] Event Q&A only knows name, date and venue. Add a knowledge base or more event facts if needed.
-- [ ] Consider rotating `TOOL_TOKEN` and `WEBHOOK_TOKEN`: they appeared in a session transcript. After rotating, recreate the agent with the new values.
-- [ ] Optionally restrict `bolnaWebhook` to Bolna's IPs (13.203.39.153, 13.126.9.249, 13.202.133.53).
-- [ ] Optionally disable or remove `adminSeed` once real data is loaded.
+## Open to-dos
 
-## Repository
-
-- Git root is `wisper-bolna/` (branch `main`). It tracks `CLAUDE.md` and `firebase/`: functions source, tests, seed, prompts, rules and indexes.
-- Tracked: `Ria Control/` too (single repo since 2026-11-15; old `ria-control` GitHub repo is superseded).
-- Not tracked: `firebase/.secrets.local` (tokens), `node_modules`, `lib/` and `.playwright-mcp/`.
-- `firebase/functions/.env.riya-event-ops-485f` **is** tracked. It holds only non-secret params (agent ID, dialer limits). Secrets live in Secret Manager.
-- The Bolna agent config (with the tool and webhook tokens) lives in Bolna, not in git. To recreate it, use the prompt files in `firebase/prompt/` plus the tokens from `.secrets.local`.
+- [ ] End-to-end promotion test: decline → waitlist #1 gets a call; both land in `calls`.
+- [ ] Callback scheduling: `callback_time` is free text; parse it into `notBeforeMs`.
+- [ ] Event Q&A only knows name, date and venue.
+- [ ] Optionally restrict `bolnaWebhook` to Bolna's IPs; optionally remove `adminSeed`.
+- [ ] Bolna `calling_guardrails` is 0–23; the backend dialer enforces 10–20 IST.
