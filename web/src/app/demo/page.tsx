@@ -10,7 +10,7 @@ const GUARDS = ['Calls only between 10 am and 8 pm', 'Consent before every call'
 
 export default function DemoPage() {
   return (
-    <div className="mx-auto max-w-[1240px] px-4 pb-10 sm:px-6">
+    <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-20 sm:px-8">
       <SiteHeader />
       <section className="frame grid lg:grid-cols-[1.3fr_1fr]">
         <div className="p-5 sm:p-7 lg:rule-r">
