@@ -46,17 +46,17 @@ body {
   font-feature-settings: "kern";
   -webkit-font-smoothing: antialiased;
 }
-.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.tnum { font-variant-numeric: tabular-nums; }
-.display { letter-spacing: -0.035em; line-height: 0.95; }
-.headline { letter-spacing: -0.025em; line-height: 1.05; }
+@utility mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+@utility tnum { font-variant-numeric: tabular-nums; }
+@utility display { letter-spacing: -0.035em; line-height: 0.95; }
+@utility headline { letter-spacing: -0.025em; line-height: 1.05; }
 
-/* Hairline frame: cells separated by 1px rules, like the deck. */
-.frame { border: 1px solid var(--line); }
-.rule-t { border-top: 1px solid var(--line); }
-.rule-b { border-bottom: 1px solid var(--line); }
-.rule-l { border-left: 1px solid var(--line); }
-.rule-r { border-right: 1px solid var(--line); }
+/* Hairline frame: cells separated by 1px rules, like the deck. Utilities, so lg:/md: variants work. */
+@utility frame { border: 1px solid var(--line); }
+@utility rule-t { border-top: 1px solid var(--line); }
+@utility rule-b { border-bottom: 1px solid var(--line); }
+@utility rule-l { border-left: 1px solid var(--line); }
+@utility rule-r { border-right: 1px solid var(--line); }
 
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 ::selection { background: var(--blue); color: #111; }

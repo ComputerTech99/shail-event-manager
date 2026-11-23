@@ -3,6 +3,7 @@ import type {
   Rating, Registrant, RegStatus, SeatEvent,
 } from './types';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Firestore docs are untyped input
 type Raw = Record<string, any>;
 
 /** Firestore Timestamp | {seconds} | ISO string | ms number -> epoch ms. */
