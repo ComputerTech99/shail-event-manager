@@ -64,3 +64,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---- Motion (landing). All of it stops under prefers-reduced-motion (rule above). ---- */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@utility animate-marquee { animation: marquee var(--marquee-speed, 40s) linear infinite; }
+@keyframes bar { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@utility animate-bar { animation: bar 0.9s ease-in-out infinite; transform-origin: center; }
+@keyframes ring { 0%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-12deg); } 20%, 40% { transform: rotate(12deg); } 50% { transform: rotate(0); } }
+@utility animate-ring { animation: ring 1.6s ease-in-out infinite; }
+@keyframes ping-soft { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.6); opacity: 0; } }
+@utility animate-ping-soft { animation: ping-soft 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@utility animate-blink { animation: blink 1s step-end infinite; }
+
+/* A section that is always dark (the "ink band"), whatever the page theme. */
+.band-dark {
+  --paper: #111111; --panel: #1a1a19; --ink: #f1f1ec; --line: #2f2f2d; --muted: #a2a29c; --faint: #6e6e6a; --track: #262624;
+  background: var(--paper); color: var(--ink);
+}
