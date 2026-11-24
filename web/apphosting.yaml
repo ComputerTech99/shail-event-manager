@@ -1,0 +1,15 @@
+# Firebase App Hosting config for shail-web (backend root directory: web/).
+runConfig:
+  minInstances: 0      # scale to zero between demos
+  maxInstances: 2
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  # Demo data until the live Firestore read path is wired (server-only firebase-admin).
+  - variable: NEXT_PUBLIC_USE_MOCK
+    value: "true"
+    availability:
+      - BUILD
+      - RUNTIME
