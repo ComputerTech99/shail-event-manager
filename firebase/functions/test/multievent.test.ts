@@ -21,7 +21,7 @@ test("spokenDate and callVariables derive from the event", () => {
   assert.equal(spokenDate(event({ date: "2026-11-15", startAt: "2026-11-14T20:00:00.000Z" })), "Sunday, 15 November 2026");
   assert.equal(spokenDate(event({ date: "next Friday" })), "next Friday");
   assert.deepEqual(callVariables({ id: "E1-X", name: "Asha" }, event()), {
-    name: "Asha", registrant_id: "E1-X", event_name: "Build Out Loud",
+    name: "Asha", first_name: "Asha", registrant_id: "E1-X", event_name: "Build Out Loud",
     event_date: "Sunday, 13 December 2026", venue: "Bolna, Bellandur, Bengaluru", event_info: "",
   });
 });
@@ -138,4 +138,9 @@ test("dialer helpers", () => {
   assert.equal(queueId("retry", "E1", "R001"), "retry_R001");
   assert.equal(PRIORITY.call_now, 0);
   assert.equal(PRIORITY.retry, 0);
+});
+
+test("callVariables: first_name is the first word of the name, for a friendlier greeting", () => {
+  assert.equal(callVariables({ id: "R1", name: "  Aarav   Sharma " }, event()).first_name, "Aarav");
+  assert.equal(callVariables({ id: "R1", name: "" }, event()).first_name, "there");
 });

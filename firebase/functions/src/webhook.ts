@@ -67,6 +67,12 @@ export function canonicalExtraction(data: Record<string, unknown>): Record<strin
   fix("tshirt_size", via("tshirt_size"));
   fix("team_size", via("team_size"));
   fix("language", via("language"));
+  if (Array.isArray(data.teammate_tshirt_sizes)) {
+    const sizes = data.teammate_tshirt_sizes.map((v) => [v, via("tshirt_size")(String(v))] as const);
+    out.teammate_tshirt_sizes = sizes.filter(([, s]) => s != null).map(([, s]) => s);
+    const raw = sizes.filter(([, s]) => s == null).map(([v]) => v);
+    if (raw.length) out.raw_teammate_tshirt_sizes = raw;
+  }
   return out;
 }
 

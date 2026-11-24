@@ -68,6 +68,7 @@ export function spokenDate(e: Pick<EventInfo, "date" | "startAt" | "timezone">):
 export function callVariables(r: Pick<Registrant, "id" | "name">, e: EventInfo | null): Record<string, string> {
   return {
     name: r.name,
+    first_name: r.name.trim().split(/\s+/)[0] || "there",
     registrant_id: r.id,
     event_name: e?.name ?? "",
     event_date: e ? spokenDate(e) : "",

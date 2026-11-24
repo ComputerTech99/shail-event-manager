@@ -78,3 +78,10 @@ test("extraction: Hindi values are canonicalised, questions kept as said", () =>
   assert.equal(odd.food_pref, null);
   assert.equal(odd.raw_food_pref, "vegan");
 });
+
+test("extraction: teammate T-shirt sizes are mapped to codes, the caller's own size is untouched", () => {
+  const out = canonicalExtraction({ tshirt_size: "large", teammate_tshirt_sizes: ["extra small", "double XL", "mystery"] });
+  assert.equal(out.tshirt_size, "L");
+  assert.deepEqual(out.teammate_tshirt_sizes, ["XS", "XXL"]);
+  assert.deepEqual(out.raw_teammate_tshirt_sizes, ["mystery"]);
+});

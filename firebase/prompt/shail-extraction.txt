@@ -3,7 +3,8 @@ attendance: "confirmed", "maybe", "declined" or null. Hindi examples: "haan, aau
 team_name: string or null, as the caller said it
 team_size: integer or null ("teen" → 3, "akela", "solo" → 1)
 food_pref: "veg", "non-veg", "jain" or null ("shakahari", "शाकाहारी" → "veg"; "maansahari", "non veg" → "non-veg"; "जैन" → "jain")
-tshirt_size: "XS", "S", "M", "L", "XL", "XXL" or null ("extra small" → "XS", "medium", "मीडियम" → "M", "double XL" → "XXL")
+tshirt_size: "XS", "S", "M", "L", "XL", "XXL" or null ("extra small" → "XS", "medium", "मीडियम" → "M", "double XL" → "XXL") — the caller's OWN size only
+teammate_tshirt_sizes: list of the teammates' sizes as "XS".."XXL" (empty list if none)
 callback_time: the callback time the caller asked for, as they said it, or null
 caller_questions: list of questions the caller asked about the event, in the language they asked (empty list if none)
 feedback: any complaint, request or feedback the caller gave, in their words, or null
