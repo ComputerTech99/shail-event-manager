@@ -19,7 +19,7 @@ export default function Waitlist() {
   const name = (id: string | null) => (id ? d.registrants.find((r) => r.id === id)?.name ?? id : '');
 
   return (
-    <div className="frame grid bg-panel lg:grid-cols-[2fr_1fr]">
+    <div className="overflow-hidden rounded-xl border border-line grid bg-panel lg:grid-cols-[2fr_1fr]">
       <section className="lg:rule-r">
         <div className="px-4 py-3 sm:px-5">
           <h1 className="text-[22px] tracking-[-0.02em]">Waitlist</h1>

@@ -1,6 +1,7 @@
 'use client';
 import { Bar as RBar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Bar, Label } from '@/components/ui';
+import { PageHead } from '@/components/dash/Card';
 import { dropoutReasons } from '@/data/board';
 import { outcomeOf } from '@/data/normalize';
 import { ratingsByVersion, tally } from '@/data/selectors';
@@ -23,7 +24,9 @@ export default function Insights() {
   const people = confirmed.reduce((a, r) => a + (r.teamSize ?? 1), 0);
 
   return (
-    <div className="frame grid bg-panel lg:grid-cols-2">
+    <>
+    <PageHead title="Insights" hint="What to order, why people drop out, and how the calls are going." />
+    <div className="overflow-hidden rounded-xl border border-line grid bg-panel lg:grid-cols-2">
       <section className="p-4 sm:p-5 lg:rule-r">
         <h2 className="text-[17px]">Food</h2>
         <Label>{confirmed.length} confirmed registrations · {people} people counting teammates</Label>
@@ -80,5 +83,6 @@ export default function Insights() {
         </ul>
       </section>
     </div>
+    </>
   );
 }

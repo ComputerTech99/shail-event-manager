@@ -19,7 +19,7 @@ export default function CallDetail() {
   const c = d.calls.find((x) => x.id === id);
   if (!c) {
     return (
-      <div className="frame bg-panel p-6">
+      <div className="overflow-hidden rounded-xl border border-line bg-panel p-6">
         <p className="text-[15px]">This call isn&apos;t in the list. It may belong to an earlier demo run.</p>
         <Link href="/app/calls" className="mt-3 inline-block text-[14px] underline underline-offset-4">Back to all calls</Link>
       </div>
@@ -34,7 +34,7 @@ export default function CallDetail() {
   const status = o === 'live' ? 'live' : o === 'connected' ? 'completed' : o.replace('_', ' ');
 
   return (
-    <div className="frame grid bg-panel lg:grid-cols-[3fr_1.2fr]">
+    <div className="overflow-hidden rounded-xl border border-line grid bg-panel lg:grid-cols-[3fr_1.2fr]">
       <section className="min-w-0 lg:rule-r">
         <div className="mono flex flex-wrap justify-between gap-2 rule-b px-4 py-3 text-[12px]">
           <span>Call log #{c.id.slice(-4).toUpperCase()} · {c.name.toUpperCase()}</span>
