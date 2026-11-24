@@ -6,5 +6,5 @@ export const BRAND = {
   tagline: 'Every seat, filled.',
   team: 'Team Encrypted',
   members: ['Ojash Kumar Gupta', 'Aditya Kumar', 'Satyam'],
-  credit: 'Prototyped at Build Out Loud (Wispr Flow × Bolna).',
+  repo: 'github.com/ComputerTech99/shail-event-manager',
 } as const;

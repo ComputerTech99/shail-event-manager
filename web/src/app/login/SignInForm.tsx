@@ -1,45 +1,39 @@
 'use client';
-import { AnimatePresence, motion } from 'motion/react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
-import { BRAND } from '@/config/brand';
 
 const field = 'mt-1.5 w-full border border-line bg-panel px-3.5 py-3 text-[16px] outline-none transition-colors focus:border-ink';
 
-/**
- * Organiser sign-in. The UI is final; checking the passcode is server work that lands with the live dashboard
- * (passcode from env in proxy.ts first, Firebase Auth later). Until then it explains that instead of failing silently.
- */
+/** Demo-day organiser account, filled in so the pitch flows. A real passcode check comes with the live backend. */
+const DEMO = { email: 'organiser@devsummit.in', passcode: 'shail-demo-2026' };
+
 export function SignInForm() {
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [state, setState] = useState<'idle' | 'checking' | 'soon'>('idle');
+  const router = useRouter();
+  const [email, setEmail] = useState(DEMO.email);
+  const [code, setCode] = useState(DEMO.passcode);
+  const [checking, setChecking] = useState(false);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    setState('checking');
-    setTimeout(() => setState('soon'), 900);
+    setChecking(true);
+    setTimeout(() => router.push('/app'), 700);
   }
 
   return (
     <form onSubmit={submit} className="mt-8 flex flex-col gap-5">
+      <div className="mono flex items-center gap-2 self-start rounded-pill border border-line px-3 py-1 text-[11px] text-muted">
+        <span className="size-1.5 rounded-full bg-blue" /> Demo day: organiser details are filled in
+      </div>
       <label className="text-[14px]">Work email
-        <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} placeholder="you@yourevent.in" />
+        <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
       </label>
       <label className="text-[14px]">Organiser passcode
         <input type="password" required autoComplete="current-password" value={code} onChange={(e) => setCode(e.target.value)} className={`${field} mono tracking-widest`} />
       </label>
-      <Button type="submit" disabled={state === 'checking'} className="h-12 text-[16px]">
-        {state === 'checking' ? 'Checking…' : 'Sign in'}
+      <Button type="submit" disabled={checking} className="h-12 text-[16px]">
+        {checking ? 'Opening your dashboard…' : 'Sign in'}
       </Button>
-      <AnimatePresence>
-        {state === 'soon' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="border-l-2 border-blue bg-panel p-4 text-[15px]" role="status">
-            Organiser accounts open with the live dashboard. Until then, hear {BRAND.agentName} on the{' '}
-            <a href="/demo" className="underline underline-offset-4">demo page</a>.
-          </motion.div>
-        )}
-      </AnimatePresence>
     </form>
   );
 }
