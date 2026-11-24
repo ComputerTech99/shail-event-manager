@@ -12,7 +12,7 @@ const fmtDate = (iso: string) => {
   return d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 };
 
-/** Server only: Luma blocks browsers (CORS), so /api/luma calls this. */
+/** Server only: Luma blocks browsers (CORS), so /api/event-link calls this. */
 export async function lumaEventServer(url: string): Promise<Partial<EventConfig>> {
   const slug = lumaSlug(url);
   if (!slug) throw new Error("That doesn't look like a Luma link.");
@@ -32,12 +32,4 @@ export async function lumaEventServer(url: string): Promise<Partial<EventConfig>
     capacity: Number(body?.data?.ticket_info?.max_capacity ?? ev.max_capacity) || undefined,
     lumaUrl: `https://lu.ma/${slug}`,
   };
-}
-
-/** Browser: asks our server route. */
-export async function fetchLuma(url: string): Promise<Partial<EventConfig>> {
-  const res = await fetch(`/api/luma?url=${encodeURIComponent(url)}`);
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? `Couldn't read that Luma link (${res.status}).`);
-  return body.event;
 }

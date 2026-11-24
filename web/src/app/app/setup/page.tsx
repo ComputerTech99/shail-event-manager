@@ -9,16 +9,17 @@ import { useData } from '@/data/store';
 import type { AgentJobs, EventConfig, EventType } from '@/data/types';
 import { autoMap, detectSource, parseCsv, toGuests } from '@/lib/csv';
 import { cx } from '@/lib/cx';
-import { fetchLuma } from '@/lib/luma';
+import { fetchEventLink, PLATFORMS, detectPlatform } from '@/lib/eventLink';
+import { Check, Code2, Mic, Presentation, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import { sampleLumaCsv } from '@/lib/sampleCsv';
 
 const STEPS = ['Event type', 'Details', 'Guests', `${BRAND.agentName}'s jobs`];
-const TYPES: { key: EventType; label: string; note: string }[] = [
-  { key: 'hackathon', label: 'Hackathon', note: 'Teams, food, T-shirts' },
-  { key: 'meetup', label: 'Meetup', note: 'Quick yes or no' },
-  { key: 'workshop', label: 'Workshop', note: 'Limited seats, waitlist' },
-  { key: 'conference', label: 'Conference', note: 'Big lists, many tracks' },
-  { key: 'other', label: 'Something else', note: 'Start from scratch' },
+const TYPES: { key: EventType; label: string; note: string; icon: LucideIcon }[] = [
+  { key: 'hackathon', label: 'Hackathon', note: 'Teams, food, T-shirts', icon: Code2 },
+  { key: 'meetup', label: 'Meetup', note: 'Quick yes or no', icon: Users },
+  { key: 'workshop', label: 'Workshop', note: 'Limited seats, waitlist', icon: Presentation },
+  { key: 'conference', label: 'Conference', note: 'Big lists, many tracks', icon: Mic },
+  { key: 'other', label: 'Something else', note: 'Start from scratch', icon: Sparkles },
 ];
 const JOBS: { key: keyof AgentJobs; label: string; note: string }[] = [
   { key: 'confirmByCall', label: 'Confirm every guest by phone', note: 'Calls everyone on the list, two at a time, 10 am to 8 pm.' },
@@ -39,8 +40,9 @@ export default function Setup() {
   const [step, setStep] = useState(0);
   // Demo day: the wizard starts filled in with the pitch event and a sample guest list, so it can be clicked straight through.
   const [ev, setEv] = useState<EventConfig>({ ...DEMO_EVENT, venue: 'NIMHANS Convention Centre' });
-  const [luma, setLuma] = useState('');
-  const [lumaState, setLumaState] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
+  const [link, setLink] = useState('');
+  const [linkState, setLinkState] = useState<{ busy: boolean; msg: string | null; ok?: boolean }>({ busy: false, msg: null });
+  const linkPlatform = detectPlatform(link)?.platform ?? null;
   const [csv, setCsv] = useState(() => sampleLumaCsv());
   const set = (p: Partial<EventConfig>) => setEv((e) => ({ ...e, ...p }));
 
@@ -56,14 +58,20 @@ export default function Setup() {
 
   const canNext = [true, ev.name.trim() && ev.capacity > 0, (parsed?.guests.length ?? 0) > 0, true][step];
 
-  async function readLuma() {
-    setLumaState({ busy: true, msg: null });
+  async function readLink() {
+    setLinkState({ busy: true, msg: null });
     try {
-      const got = await fetchLuma(luma);
-      set({ ...got, capacity: got.capacity ?? ev.capacity });
-      setLumaState({ busy: false, msg: 'Filled in from Luma. Check the details below.' });
+      const got = await fetchEventLink(link);
+      const e = got.event;
+      set({
+        name: e.name || ev.name, date: e.date || ev.date, venue: e.venue || ev.venue,
+        capacity: e.capacity ?? ev.capacity, lumaUrl: e.lumaUrl ?? null,
+      });
+      setLinkState({ busy: false, ok: true, msg: got.partial
+        ? `Filled in what ${got.platform} shares publicly. Add anything missing below.`
+        : `Filled in from ${got.platform}. Check the details below.` });
     } catch (e) {
-      setLumaState({ busy: false, msg: e instanceof Error ? e.message : 'Could not read that link.' });
+      setLinkState({ busy: false, ok: false, msg: e instanceof Error ? e.message : 'Could not read that link.' });
     }
   }
 
@@ -92,13 +100,21 @@ export default function Setup() {
         {step === 0 && (
           <>
             <h1 className="headline text-[28px]">What are you running?</h1>
-            <div className="mt-5 grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-3">
-              {TYPES.map((t) => (
-                <button key={t.key} onClick={() => set({ type: t.key })} aria-pressed={ev.type === t.key}
-                  className={cx('p-4 text-left', ev.type === t.key ? 'bg-ink text-paper' : 'bg-panel hover:bg-paper')}>
-                  <div className="text-[17px]">{t.label}</div><div className="mt-1 text-[13px] opacity-70">{t.note}</div>
-                </button>
-              ))}
+            <p className="mt-1 text-[14px] text-muted">This sets which questions {BRAND.agentName} asks. You can change them on the last step.</p>
+            <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+              {TYPES.map((t, i) => {
+                const on = ev.type === t.key;
+                return (
+                  <button key={t.key} onClick={() => set({ type: t.key })} aria-pressed={on}
+                    className={cx('relative flex flex-col gap-3 rounded-xl border p-4 text-left transition-colors',
+                      i === TYPES.length - 1 && 'col-span-2 md:col-span-1',
+                      on ? 'border-ink bg-ink text-paper' : 'border-line bg-panel hover:border-ink')}>
+                    <span className={cx('grid size-9 place-items-center rounded-lg', on ? 'bg-paper/15' : 'bg-blue/15 text-blue')}><t.icon size={18} /></span>
+                    <span><span className="block text-[16px]">{t.label}</span><span className="mt-0.5 block text-[13px] opacity-70">{t.note}</span></span>
+                    {on && <Check size={16} className="absolute right-3 top-3" />}
+                  </button>
+                );
+              })}
             </div>
           </>
         )}
@@ -106,12 +122,20 @@ export default function Setup() {
         {step === 1 && (
           <>
             <h1 className="headline text-[28px]">Event details</h1>
-            <p className="mt-1 text-[14px] text-muted">{BRAND.agentName} says the name, date and venue on every call. Paste a public Luma link to fill them in, or edit the demo event below.</p>
-            <div className="mt-5 flex gap-2">
-              <input className={input + ' !mt-0 min-w-0'} placeholder="https://lu.ma/your-event" value={luma} onChange={(e) => setLuma(e.target.value)} aria-label="Luma link" />
-              <Button tone="outline" disabled={!luma.trim() || lumaState.busy} onClick={readLuma}>{lumaState.busy ? 'Reading…' : 'Fill in'}</Button>
+            <p className="mt-1 text-[14px] text-muted">{BRAND.agentName} says the name, date and venue on every call. Paste your event page to fill them in, or type them below.</p>
+            <div className="mt-5 flex flex-wrap gap-1.5">
+              {PLATFORMS.map((p) => (
+                <span key={p.name} className={cx('rounded-full border px-2.5 py-0.5 text-[12px] transition-colors',
+                  linkPlatform === p.name ? 'border-ink bg-ink text-paper' : 'border-line text-muted')}>{p.name}</span>
+              ))}
             </div>
-            {lumaState.msg && <p className="mono mt-2 text-[12px] text-muted">{lumaState.msg}</p>}
+            <div className="mt-3 flex gap-2">
+              <input className={input + ' !mt-0 min-w-0'} placeholder="Paste an event link: lu.ma/…, devfolio.co/…, unstop.com/…, eventbrite.com/…"
+                value={link} onChange={(e) => { setLink(e.target.value); setLinkState({ busy: false, msg: null }); }} aria-label="Event page link" />
+              <Button tone="outline" disabled={!linkPlatform || linkState.busy} onClick={readLink}>{linkState.busy ? 'Reading…' : 'Fill in'}</Button>
+            </div>
+            {link.trim() && !linkPlatform && <p className="mt-2 text-[13px] text-muted">That site isn&apos;t supported yet. Type the details below instead.</p>}
+            {linkState.msg && <p className={cx('mt-2 text-[13px]', linkState.ok ? 'text-ink' : 'text-blue')}>{linkState.msg}</p>}
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <Field label="Event name"><input className={input} value={ev.name} onChange={(e) => set({ name: e.target.value })} placeholder="DevSummit Bangalore" /></Field>
               <Field label={`Date, as ${BRAND.agentName} should say it`}><input className={input} value={ev.date} onChange={(e) => set({ date: e.target.value })} placeholder="Sun 29 Nov" /></Field>
