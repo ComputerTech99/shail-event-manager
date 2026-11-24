@@ -62,6 +62,16 @@ Source of truth: `firebase/functions/src/voice.ts`, applied only by `npm run age
   came from the dashboard error and a probe with a throwaway agent (deleted). Dashboard edits are overwritten by sync:
   change `voice.ts` instead.
 
+## Web hosting (Firebase App Hosting)
+
+- Backend `shail-web` in **asia-southeast1** (App Hosting is not offered in asia-south1). Not connected to GitHub:
+  deploy from local source with `firebase deploy --only apphosting` from the repo root (root `firebase.json`, root dir
+  `web/`; `.env*` and `*.local` are excluded from the upload). Functions still deploy from `firebase/`.
+- Server env and secrets in `web/apphosting.yaml`: `SHAIL_API_BASE`, `SHAIL_ADMIN_TOKEN` (= Secret Manager `ADMIN_TOKEN`),
+  `DASHBOARD_PASSCODE` (Secret Manager). Never put secrets or the demo phone in `NEXT_PUBLIC_` vars on the hosted site.
+- `/app` and `/api/demo-call` require the organiser passcode (`web/src/proxy.ts`, session cookie). Rotate with
+  `firebase apphosting:secrets:set DASHBOARD_PASSCODE` and redeploy.
+
 ## Bolna gotchas
 
 - MCP `update_agent` **silently ignores `tasks`** (tools, LLM, transcriber, voice). Use `npm run agent -- sync` (REST PUT; backs up the live config to `scripts/.agent-backup-*.local.json`). Always `--dry-run` first and show the user the diff.
