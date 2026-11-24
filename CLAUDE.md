@@ -62,7 +62,7 @@ Source of truth: `firebase/functions/src/voice.ts`, applied only by `npm run age
 - MCP `update_agent` **silently ignores `tasks`** (tools, LLM, transcriber, voice). Use `npm run agent -- sync` (REST PUT; backs up the live config to `scripts/.agent-backup-*.local.json`). Always `--dry-run` first and show the user the diff.
 - MCP `get_agent` prints the tool and webhook tokens in plain text. Prefer `npm run agent -- show` (redacted).
 - The MCP cannot place calls or manage numbers.
-- `pre_call_message` must be `""` on every tool, or Bolna inserts a filler.
+- An empty `pre_call_message` makes Bolna say "Just give me a moment, I'll be back with you." We set per-language acknowledgements instead (see Voice decisions).
 
 ## Secrets: never hardcode, never print
 
@@ -110,6 +110,9 @@ Not verified yet: a real call with the new voice (script convention by ear, Hing
 8. Rehearse the 60-second demo.
 
 ## Open to-dos
+
+- [ ] **After the pitch:** set `TOOL_MIN_INSTANCES=0` in `functions/.env.riya-event-ops-485f` and redeploy
+  (`--force`): the warm lookup/save copies cost money while idle.
 
 - [ ] **Before making the GitHub repo public:** `firebase/functions/src/queue.ts` (dialer) re-dials a hard-coded number
   (the user's own) when Bolna rejects an unverified number on a trial account. Move it to a config param and redeploy,
