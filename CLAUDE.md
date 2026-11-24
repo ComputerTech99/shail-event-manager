@@ -24,7 +24,7 @@ Shail is an event-ops platform: a Bolna voice agent, also named **Shail** (femal
 - **All outbound calls go through the `callQueue` dialer**: max 2 at once (Bolna limit), **10:00–20:00 IST only**, promotions first. Nothing calls Bolna directly except the dialer.
 - `placeCall` = enqueue only, `Bearer $ADMIN_TOKEN` only (server-to-server; the web server will hold the token).
 - **Firestore rules are deny-all** (deployed 2026-11-24). Browsers never read Firestore; servers use the Admin SDK.
-- Calls need all five variables: `{name}`, `{registrant_id}`, `{event_name}`, `{event_date}`, `{venue}`. They are derived from `events/{id}`.
+- Calls carry six variables: `{name}`, `{registrant_id}`, `{event_name}`, `{event_date}`, `{venue}`, `{event_info}` (facts Shail may answer from, from `events/{id}.info`, max 1200 chars). All derived from `events/{id}`.
 - New HTTPS functions can return Cloud Run 401 HTML after their first deploy. Redeploy with `--force`.
 - Luma public pages give event details only. Guests come from the host's CSV export.
 
@@ -65,12 +65,20 @@ npm run agent -- calls 8          # last 8 transcripts
 firebase deploy --only functions:<name> --project riya-event-ops-485f --non-interactive
 ```
 
-## Status (2026-11-24, ~2 am)
+## Status (2026-11-24, ~10:45 IST)
 
-Done:
-- [x] Fresh repo; product and agent renamed Riya → Shail (except the legacy identifiers above).
-- [x] **Security fix deployed**: deny-all rules; open `organizerSignIn` removed; `placeCall` is ADMIN_TOKEN-only. Unauthenticated probes return 401.
-- [x] Part 1 code (commit `5c3136e`): `voice.ts`, bilingual prompts, Hindi answer mapping with 6 new tests, `voice-scenarios.md`, dry-run diff in `agent.ts`. **Not yet synced or deployed.**
+Done and verified live:
+- [x] Security fix deployed (deny-all rules; `placeCall` ADMIN_TOKEN-only).
+- [x] All 12 functions deployed: Hindi→English answer mapping (webhook + save tool) and the `{event_info}` call variable.
+- [x] Bolna agent synced: named **Shail**, Sarvam `saaras:v4`/`hi` STT, bulbul `priya` `hi-IN` TTS, interruption 2 words,
+  bilingual prompts with "Event facts" and "Replying well". Tool tokens, webhook and empty `pre_call_message` re-checked after sync.
+- [x] Re-seeded `HACK2026` = DevSummit Bangalore, Sunday 29 Nov 2026, NIMHANS, with demo facts in `events.info`.
+  The 7 test registrants use the user's own number from `seed/registrants.local.json` (gitignored); the committed seed keeps placeholders.
+- [x] `firebase/.secrets.local` does not exist in this clone: read tokens from Secret Manager in memory
+  (`ADMIN_TOKEN="$(firebase functions:secrets:access ADMIN_TOKEN --project riya-event-ops-485f)" npm run ...`).
+- [x] `web/`: landing, /demo, /login (demo-day prefilled), friendly dashboard on mock data. Demo name/phone come from `web/.env.local` (gitignored).
+
+Not verified yet: a real call with the new voice (script convention by ear, Hinglish STT accuracy, latency).
 
 ## Runbook from 9:00 (pitch day)
 
