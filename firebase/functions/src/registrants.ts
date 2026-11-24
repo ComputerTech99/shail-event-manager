@@ -1,7 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { eventFrom, firestore, refs, registrantFrom } from "./db";
 import { dispatch, enqueue, type DialerDeps } from "./queue";
-import {
+import { isSolo,
   agentView, FIELD_TO_DOC, spokenDate, isAgentField, nextWaitlistRank, normalise, normaliseId, planRelease, summarise,
   type Note, type Registrant,
 } from "./logic";
@@ -69,6 +69,13 @@ export async function updateRegistrant(rawId: unknown, rawField: unknown, rawVal
         "Tell them kindly that an organiser will confirm whether a seat opens up.";
     } else {
       patch[FIELD_TO_DOC[field]] = saved;
+      // Solo is a team of one: save the size too and tell Shail not to ask for it.
+      if (field === "team_name" && isSolo(saved)) {
+        patch.teamName = "solo";
+        patch.teamSize = 1;
+        saved = "solo";
+        message = "Saved as solo, team size 1. Do not ask how many people; ask about food next.";
+      }
     }
 
     tx.update(ref, patch);

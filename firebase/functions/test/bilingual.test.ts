@@ -85,3 +85,9 @@ test("extraction: teammate T-shirt sizes are mapped to codes, the caller's own s
   assert.deepEqual(out.teammate_tshirt_sizes, ["XS", "XXL"]);
   assert.deepEqual(out.raw_teammate_tshirt_sizes, ["mystery"]);
 });
+
+test("isSolo: solo answers in English and Hindi, but not real team names", async () => {
+  const { isSolo } = await import("../src/logic");
+  for (const s of ["solo", "Solo", "just me", "alone", "akela", "akeli", "अकेला", "अकेले", "only me"]) assert.equal(isSolo(s), true, s);
+  for (const s of ["Solo Coders", "Byte Busters", "", "team solo leveling"]) assert.equal(isSolo(s), false, s);
+});

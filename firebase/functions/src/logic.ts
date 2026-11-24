@@ -102,6 +102,11 @@ export function normaliseId(id: unknown): string {
   return String(id ?? "").trim().toUpperCase();
 }
 
+/** "solo", "just me", "akela"…: a team of one. A real team name containing "solo" ("Solo Coders") is not. */
+export function isSolo(v: unknown): boolean {
+  return /^(solo|alone|just me|only me|me alone|akela|akeli|akele|अकेला|अकेली|अकेले)$/i.test(String(v ?? "").trim());
+}
+
 export function isAgentField(f: string): f is AgentField {
   return Object.prototype.hasOwnProperty.call(FIELD_TO_DOC, f);
 }
