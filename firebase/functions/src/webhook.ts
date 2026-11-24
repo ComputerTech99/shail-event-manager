@@ -67,6 +67,15 @@ export function canonicalExtraction(data: Record<string, unknown>): Record<strin
   fix("tshirt_size", via("tshirt_size"));
   fix("team_size", via("team_size"));
   fix("language", via("language"));
+  if (Array.isArray(data.teammates)) {
+    out.teammates = data.teammates.map((t) => {
+      const o = (t && typeof t === "object" ? t : {}) as Record<string, unknown>;
+      return {
+        food_pref: blank(o.food_pref) ? null : via("food_pref")(String(o.food_pref)),
+        tshirt_size: blank(o.tshirt_size) ? null : via("tshirt_size")(String(o.tshirt_size)),
+      };
+    });
+  }
   if (Array.isArray(data.teammate_tshirt_sizes)) {
     const sizes = data.teammate_tshirt_sizes.map((v) => [v, via("tshirt_size")(String(v))] as const);
     out.teammate_tshirt_sizes = sizes.filter(([, s]) => s != null).map(([, s]) => s);
@@ -173,6 +182,8 @@ export async function saveExecution(payload: BolnaExecution): Promise<{ executio
             if (ns.ok) regPatch.tshirtSize = ns.value;
           }
         }
+        const mates = m.extractedData.teammates;
+        if (Array.isArray(mates) && mates.length) regPatch.teammates = mates;
         tx.update(refs.registrant(regId), regPatch);
       }
     }

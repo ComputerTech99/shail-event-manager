@@ -91,3 +91,12 @@ test("isSolo: solo answers in English and Hindi, but not real team names", async
   for (const s of ["solo", "Solo", "just me", "alone", "akela", "akeli", "अकेला", "अकेले", "only me"]) assert.equal(isSolo(s), true, s);
   for (const s of ["Solo Coders", "Byte Busters", "", "team solo leveling"]) assert.equal(isSolo(s), false, s);
 });
+
+test("extraction: each teammate's food and size are canonicalised", () => {
+  const out = canonicalExtraction({ teammates: [{ food_pref: "shakahari", tshirt_size: "extra small" }, { food_pref: "non veg", tshirt_size: "double XL" }, { food_pref: "???", tshirt_size: null }] });
+  assert.deepEqual(out.teammates, [
+    { food_pref: "veg", tshirt_size: "XS" },
+    { food_pref: "non-veg", tshirt_size: "XXL" },
+    { food_pref: null, tshirt_size: null },
+  ]);
+});
