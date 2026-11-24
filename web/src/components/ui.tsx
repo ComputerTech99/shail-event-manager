@@ -26,7 +26,7 @@ export function Pill({ tone = 'outline', mono, className, children }: { tone?: P
   );
 }
 
-const btn = 'inline-flex items-center justify-center gap-2 rounded-pill px-4 h-9 text-[14px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+const btn = 'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-pill px-4 h-9 text-[14px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 const btnTone = {
   ink: 'bg-ink text-paper hover:bg-ink/85',
   outline: 'border border-ink text-ink hover:bg-ink hover:text-paper',
