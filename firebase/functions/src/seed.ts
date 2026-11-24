@@ -8,7 +8,7 @@ import { toE164 } from "./bolna";
 export interface SeedPayload {
   events?: Array<{
     id: string; name: string; date: string; venue: string; capacity: number;
-    maxTeamSize?: number; enabled?: boolean; timezone?: string; startAt?: string | null;
+    maxTeamSize?: number; enabled?: boolean; timezone?: string; startAt?: string | null; info?: string | null;
   }>;
   registrants?: Array<{
     id: string; eventId: string; name: string; phone: string; status?: Status;
@@ -42,7 +42,7 @@ export async function runSeed(p: SeedPayload) {
   for (const e of p.events ?? []) {
     batch.set(db.collection(COL.events).doc(e.id), {
       name: e.name, date: e.date, venue: e.venue, capacity: e.capacity, maxTeamSize: e.maxTeamSize ?? 4,
-      enabled: e.enabled ?? false, timezone: e.timezone ?? "Asia/Kolkata", startAt: e.startAt ?? null, updatedAt: now,
+      enabled: e.enabled ?? false, timezone: e.timezone ?? "Asia/Kolkata", startAt: e.startAt ?? null, info: e.info ?? null, updatedAt: now,
     }, { merge: true });
     counts.events++;
   }

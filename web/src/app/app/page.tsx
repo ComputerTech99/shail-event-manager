@@ -106,7 +106,7 @@ export default function Overview() {
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
-        <Card>
+        <Card className="flex flex-col">
           <CardHeader icon={Armchair} title="Seat map" hint={`Each dot is one seat. It changes as ${BRAND.agentName} confirms people and refills dropped seats.`}
             action={<span className="mono text-[14px]"><Counter value={held} /> / {ev.capacity}</span>} />
           <div className="p-5">
@@ -117,6 +117,35 @@ export default function Overview() {
               <span className="flex items-center gap-2"><span className="size-2.5 rounded-full border border-ink" />Holding, not confirmed yet</span>
               <span className="flex items-center gap-2"><span className="size-2.5 rounded-full border border-line" />Empty</span>
             </div>
+          </div>
+          <div className="mt-auto grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-4">
+            {[
+              { k: 'Confirmed', v: seats.filter((x) => x === 'confirmed').length },
+              { k: 'From the waitlist', v: seats.filter((x) => x === 'promoted').length },
+              { k: 'Holding', v: seats.filter((x) => x === 'pending').length },
+              { k: 'Empty right now', v: ev.capacity - held },
+            ].map((x) => (
+              <div key={x.k} className="bg-panel px-5 py-4">
+                <div className="text-[12px] text-muted">{x.k}</div>
+                <Counter value={x.v} className="mt-1 block text-[24px] leading-none tracking-[-0.02em]" />
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-line px-5 py-4">
+            <div className="text-[13px] text-muted">Latest seat moves</div>
+            <ul className="mt-2 space-y-1.5 text-[14px]">
+              {d.seatEvents.slice(0, 3).map((e) => (
+                <li key={e.id} className="flex justify-between gap-3">
+                  <span className={e.type === 'waitlist_called' ? 'text-blue' : ''}>
+                    {e.type === 'seat_freed' && `${shortName(nameOf(e.fromRegistrantId))} gave up a seat`}
+                    {e.type === 'waitlist_called' && `${shortName(nameOf(e.toRegistrantId))} offered a seat from the waitlist`}
+                    {e.type === 'confirmed' && `${shortName(nameOf(e.toRegistrantId))} took their seat`}
+                  </span>
+                  <span className="mono text-[12px] text-muted">{fmtClock(e.at)}</span>
+                </li>
+              ))}
+              {!d.seatEvents.length && <li className="text-muted">No seat moves yet.</li>}
+            </ul>
           </div>
         </Card>
 

@@ -114,7 +114,7 @@ export default function Setup() {
             {lumaState.msg && <p className="mono mt-2 text-[12px] text-muted">{lumaState.msg}</p>}
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <Field label="Event name"><input className={input} value={ev.name} onChange={(e) => set({ name: e.target.value })} placeholder="DevSummit Bangalore" /></Field>
-              <Field label={`Date, as ${BRAND.agentName} should say it`}><input className={input} value={ev.date} onChange={(e) => set({ date: e.target.value })} placeholder="Sat 29 Nov" /></Field>
+              <Field label={`Date, as ${BRAND.agentName} should say it`}><input className={input} value={ev.date} onChange={(e) => set({ date: e.target.value })} placeholder="Sun 29 Nov" /></Field>
               <Field label="Venue"><input className={input} value={ev.venue} onChange={(e) => set({ venue: e.target.value })} placeholder="NIMHANS Convention Centre" /></Field>
               <Field label="Seats"><input className={input + ' mono'} type="number" min={1} value={ev.capacity} onChange={(e) => set({ capacity: Math.max(1, Number(e.target.value) || 1) })} /></Field>
             </div>

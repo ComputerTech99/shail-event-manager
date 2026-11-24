@@ -22,8 +22,15 @@ test("spokenDate and callVariables derive from the event", () => {
   assert.equal(spokenDate(event({ date: "next Friday" })), "next Friday");
   assert.deepEqual(callVariables({ id: "E1-X", name: "Asha" }, event()), {
     name: "Asha", registrant_id: "E1-X", event_name: "Build Out Loud",
-    event_date: "Sunday, 13 December 2026", venue: "Bolna, Bellandur, Bengaluru",
+    event_date: "Sunday, 13 December 2026", venue: "Bolna, Bellandur, Bengaluru", event_info: "",
   });
+});
+
+test("callVariables passes event facts as event_info, trimmed and capped", () => {
+  const info = "  Check-in 9 am to 10 am. Lunch and dinner provided. Bring a laptop and college ID.  ";
+  assert.equal(callVariables({ id: "E1-X", name: "Asha" }, event({ info })).event_info,
+    "Check-in 9 am to 10 am. Lunch and dinner provided. Bring a laptop and college ID.");
+  assert.equal(callVariables({ id: "E1-X", name: "Asha" }, event({ info: "x".repeat(5000) })).event_info.length, 1200);
 });
 
 test("parseCsv: quotes, commas, CRLF, BOM, blank lines", () => {

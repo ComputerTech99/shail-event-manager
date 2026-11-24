@@ -49,6 +49,7 @@ export function eventFrom(snap: DocumentSnapshot): EventInfo {
     capacity: Number(d.capacity ?? 0),
     maxTeamSize: Number(d.maxTeamSize ?? DEFAULT_MAX_TEAM_SIZE),
     enabled: d.enabled === true,
+    info: typeof d.info === "string" ? d.info : null,
   };
 }
 

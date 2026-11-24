@@ -12,7 +12,7 @@ type Phase = 'form' | 'queued' | 'ringing' | 'talking' | 'done';
 const script = (name: string): Omit<Turn, 'at'>[] => [
   { who: 'agent', lang: 'EN', tags: [], text: `Hi ${name}! This is ${BRAND.agentName} from the DevSummit Bangalore team. Hope you can hear me okay?` },
   { who: 'caller', lang: 'HI', tags: [], text: 'Haan haan, aawaz aa rahi hai.' },
-  { who: 'agent', lang: 'HI', tags: [], text: 'बढ़िया! आप Saturday को DevSummit में आ रहे हैं ना?' },
+  { who: 'agent', lang: 'HI', tags: [], text: 'बढ़िया! आप Sunday को DevSummit में आ रहे हैं ना?' },
   { who: 'caller', lang: 'HI', tags: ['attending: yes'], text: 'Haan, pakka aaungi.' },
   { who: 'agent', lang: 'HI', tags: [], text: 'Perfect. खाना veg, non-veg या Jain?' },
   { who: 'caller', lang: 'EN', tags: ['food: veg'], text: 'Veg, please.' },
@@ -20,7 +20,7 @@ const script = (name: string): Omit<Turn, 'at'>[] => [
   { who: 'caller', lang: 'EN', tags: ['t-shirt: XXL'], text: 'Double XL.' },
   { who: 'agent', lang: 'HI', tags: [], text: 'तो veg और double XL T-shirt. सही है?' },
   { who: 'caller', lang: 'HI', tags: [], text: 'Haan sahi hai.' },
-  { who: 'agent', lang: 'HI', tags: [], text: 'बढ़िया, सब set है! Saturday को मिलते हैं. Bye!' },
+  { who: 'agent', lang: 'HI', tags: [], text: 'बढ़िया, सब set है! Sunday को मिलते हैं. Bye!' },
 ];
 
 const PHASE_LABEL: Record<Phase, string> = {
@@ -33,9 +33,13 @@ const toE164 = (v: string) => {
   return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
 };
 
+/** Demo day: the presenter's own name and number come from web/.env.local (gitignored), never from the repo. */
+const DEMO_NAME = process.env.NEXT_PUBLIC_DEMO_NAME ?? '';
+const DEMO_PHONE = (process.env.NEXT_PUBLIC_DEMO_PHONE ?? '').replace(/^\+91/, '');
+
 export function DemoCall() {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [name, setName] = useState(DEMO_NAME);
+  const [phone, setPhone] = useState(DEMO_PHONE);
   const [consent, setConsent] = useState(false);
   const [phase, setPhase] = useState<Phase>('form');
   const [shown, setShown] = useState(0);
