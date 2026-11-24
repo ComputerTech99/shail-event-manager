@@ -7,7 +7,7 @@ Shail is an event-ops platform: a Bolna voice agent, also named **Shail** (femal
 
 ## Repository
 
-- Fresh git history (user's choice on 2026-11-24). Branch `main`. **No remote yet.** The old `riya-event-ops` GitHub repo must never be pushed to.
+- Fresh git history (user's choice on 2026-11-24). Branch `main`, remote `origin` = **github.com/ComputerTech99/shail-event-manager** (private; HTTPS via `gh auth setup-git`). The old `riya-event-ops` GitHub repo must never be pushed to.
 - Not tracked: `firebase/.secrets.local` (tokens), `**/*.local.json` (agent backups), `node_modules`, `lib/`.
 - `firebase/functions/.env.riya-event-ops-485f` **is** tracked: non-secret params only (agent ID, caller ID, dialer limits).
 
