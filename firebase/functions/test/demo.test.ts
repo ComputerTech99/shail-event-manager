@@ -20,3 +20,15 @@ test("liveView: terminal statuses are done; missing fields are safe", () => {
   assert.equal(v.durationSec, 0);
   assert.equal("user_number" in v, false, "never returns the phone number");
 });
+
+test("pickFollowUp: the latest waitlist promotion queued after the demo started", async () => {
+  const { pickFollowUp } = await import("../src/bolna");
+  const items = [
+    { id: "promo_R004", reason: "waitlist_promotion", createdAtMs: 1_000, registrantId: "R004", status: "done", executionId: "old" },
+    { id: "call_now_R001", reason: "call_now", createdAtMs: 5_000, registrantId: "R001", status: "done", executionId: "demo" },
+    { id: "promo_R005", reason: "waitlist_promotion", createdAtMs: 9_000, registrantId: "R005", status: "active", executionId: "new" },
+  ];
+  assert.equal(pickFollowUp(items, 5_000)?.id, "promo_R005");
+  assert.equal(pickFollowUp(items, 10_000), null);
+  assert.equal(pickFollowUp([], 0), null);
+});

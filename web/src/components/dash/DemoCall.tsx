@@ -9,6 +9,7 @@ import { cx } from '@/lib/cx';
 import { fmtDur } from '@/lib/format';
 
 interface Live { status: string; transcript: string; durationSec?: number; extracted?: Record<string, unknown> | null; done: boolean; executionId?: string }
+interface Status extends Live { followUp?: (Live & { name: string }) | null }
 
 const PHASES = ['Queued', 'Ringing', 'On the line', 'Completed'] as const;
 function phaseOf(status: string, done: boolean): number {
@@ -30,12 +31,16 @@ export function DemoCallButton() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [since, setSince] = useState(0);
-  const [live, setLive] = useState<Live | null>(null);
+  const [live, setLive] = useState<Status | null>(null);
+  const [finished, setFinished] = useState(false);
+  const doneAt = useRef(0);
+  const sawFollowUp = useRef(false);
   const [elapsed, setElapsed] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
 
   const start = useCallback(async () => {
-    setOpen(true); setStarting(true); setError(null); setNote(null); setLive(null); setElapsed(0);
+    setOpen(true); setStarting(true); setError(null); setNote(null); setLive(null); setElapsed(0); setFinished(false);
+    doneAt.current = 0; sawFollowUp.current = false;
     try {
       const res = await fetch('/api/demo-call', { method: 'POST' });
       const body = await res.json();
@@ -49,24 +54,30 @@ export function DemoCallButton() {
     }
   }, []);
 
-  // Poll the call while the panel is open and the call isn't over.
+  // Poll while the panel is open: during the call, then a little longer in case a decline sets off a waitlist call.
   useEffect(() => {
-    if (!open || !since || live?.done) return;
+    if (!open || !since || finished) return;
     let stop = false;
     const tick = async () => {
       try {
         const res = await fetch(`/api/demo-call?since=${since}`, { cache: 'no-store' });
-        const body = await res.json();
-        if (!stop && res.ok) setLive(body);
+        const body: Status = await res.json();
+        if (stop || !res.ok) return;
+        if (body.done && !doneAt.current) doneAt.current = Date.now();
+        if (body.done && body.followUp && !sawFollowUp.current) { sawFollowUp.current = true; setElapsed(0); }
+        setLive(body);
+        // Stop once the call (and any waitlist call it set off) is over; give a decline 25 s to set one off.
+        if (body.done && (body.followUp ? body.followUp.done : Date.now() - doneAt.current > 25_000)) setFinished(true);
       } catch { /* keep polling */ }
     };
     tick();
     const t = setInterval(tick, 1500);
     return () => { stop = true; clearInterval(t); };
-  }, [open, since, live?.done]);
+  }, [open, since, finished]);
 
   // Local timer while on the line (Bolna's duration arrives with the final payload).
-  const phase = live ? phaseOf(live.status, live.done) : starting ? 0 : 0;
+  const current: Live | null = live?.followUp && live.done ? live.followUp : live;
+  const phase = current ? phaseOf(current.status, current.done) : 0;
   useEffect(() => {
     if (phase !== 2) return;
     const t = setInterval(() => setElapsed((x) => x + 1), 1000);
@@ -74,7 +85,9 @@ export function DemoCallButton() {
   }, [phase]);
 
   const turns = live?.transcript ? parseTranscript(live.transcript, live.durationSec ?? elapsed, live.extracted ?? {}) : [];
-  useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }); }, [turns.length]);
+  const fu = live?.followUp ?? null;
+  const fuTurns = fu?.transcript ? parseTranscript(fu.transcript, fu.durationSec ?? elapsed, fu.extracted ?? {}) : [];
+  useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }); }, [turns.length, fuTurns.length, fu]);
   const answers = LABELS.filter(([k]) => live?.extracted?.[k] != null && live.extracted[k] !== '');
   const mates = Array.isArray(live?.extracted?.teammates) ? (live!.extracted!.teammates as { food_pref?: string; tshirt_size?: string }[]) : [];
 
@@ -112,7 +125,7 @@ export function DemoCallButton() {
                   ))}
                 </ol>
                 <div className="mt-5 flex items-center justify-between">
-                  <div className="mono text-[40px] leading-none tracking-[-0.02em]">{fmtDur(live?.done ? live.durationSec ?? elapsed : elapsed)}</div>
+                  <div className="mono text-[40px] leading-none tracking-[-0.02em]">{fmtDur(current?.done ? current.durationSec ?? elapsed : elapsed)}</div>
                   {phase === 2 ? <Waveform bars={22} className="!h-12 text-[#6b8fb8]" />
                     : phase === 1 ? <Phone size={28} className="animate-ring text-[#6b8fb8]" />
                     : starting || (!live && !error) ? <Loader2 size={24} className="animate-spin text-white/50" /> : null}
@@ -142,6 +155,22 @@ export function DemoCallButton() {
                     </motion.div>
                   ))}
                 </AnimatePresence>
+                {fu && (
+                  <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 pt-2">
+                    <div className="rounded-xl bg-[#6b8fb8] p-4 text-[#111]">
+                      <div className="text-[13px] opacity-80">Seat freed · waitlist moves up</div>
+                      <div className="mt-1 text-[17px] font-medium">{BRAND.agentName} is now calling {fu.name} from the waitlist</div>
+                      <div className="mt-1 text-[13px] opacity-80">{fu.done ? 'Call finished' : phaseOf(fu.status, fu.done) === 2 ? 'On the line' : 'Ringing…'}</div>
+                    </div>
+                    {fuTurns.map((t, i) => (
+                      <motion.div key={`fu-${i}`} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                        className={cx('flex', t.who === 'agent' ? 'justify-start' : 'justify-end')}>
+                        <div className={cx('max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] leading-snug',
+                          t.who === 'agent' ? 'rounded-bl-sm bg-white/10' : 'rounded-br-sm bg-[#6b8fb8] text-[#111]')}>{t.text}</div>
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                )}
               </div>
 
               {live?.done && (answers.length > 0 || mates.length > 0) && (

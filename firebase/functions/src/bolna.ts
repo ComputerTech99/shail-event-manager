@@ -80,3 +80,11 @@ export async function getExecution(apiKey: string, executionId: string) {
   if (!res.ok) throw new BolnaError(`Bolna execution lookup failed (${res.status})`, res.status);
   return liveView((await res.json()) as Record<string, any>);
 }
+
+/** The waitlist-promotion call a demo decline set off: the newest one queued after the demo started. */
+export function pickFollowUp<T extends { reason?: unknown; createdAtMs?: unknown }>(items: T[], since: number): T | null {
+  const promos = items
+    .filter((q) => q.reason === "waitlist_promotion" && Number(q.createdAtMs ?? 0) >= since)
+    .sort((a, b) => Number(b.createdAtMs) - Number(a.createdAtMs));
+  return promos[0] ?? null;
+}

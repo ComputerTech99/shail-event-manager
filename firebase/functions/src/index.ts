@@ -223,22 +223,25 @@ export const placeCall = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], time
  */
 export const demoCall = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], timeoutSeconds: 60 }, admin(async (b) => {
   const { firestore: db } = await import("./db");
-  const { FieldValue } = await import("firebase-admin/firestore");
-  const { getExecution } = await import("./bolna");
+  const { getExecution, pickFollowUp } = await import("./bolna");
   const id = DEMO_REGISTRANT_ID.value();
   const ref = db().collection("registrants").doc(id);
   const snap = await ref.get();
   if (!snap.exists) throw new Error(`Demo registrant ${id} not found. Re-seed the demo data.`);
+  const eventId = String(snap.get("eventId") ?? "");
 
   if (b.action === "start") {
     const last = Date.parse(String(snap.get("lastCall.at") ?? ""));
     if (Number.isFinite(last) && Date.now() - last < 90_000) {
       throw new Error("A demo call started less than a minute and a half ago. Wait for it to finish.");
     }
-    await ref.update({
-      status: "registered", teamName: null, teamSize: null, foodPref: null, tshirtSize: null,
-      callbackTime: null, waitlistRank: null, teammates: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(),
-    });
+    const running = await db().collection("callQueue").where("eventId", "==", eventId).where("status", "in", ["dialing", "active"]).get();
+    if (!running.empty) throw new Error("A call for the demo event is still running. Wait for it to finish, then try again.");
+    // Restore the whole demo event (guests, waitlist, seats, queue) to its seeded state, so a decline can promote again.
+    const seed = await db().collection("_demo").doc("seed").get();
+    if (seed.exists) {
+      await runSeed({ events: seed.get("events"), registrants: seed.get("registrants"), snapshot: false });
+    }
     const startedAt = Date.now();
     const q = await queueRegistrantCall(id, "call_now", dialerDeps());
     return { startedAt, registrantId: id, name: snap.get("name"), queue: { status: q.status, note: q.note, executionId: q.executionId } };
@@ -247,9 +250,21 @@ export const demoCall = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], timeo
   if (b.action === "status") {
     const since = Number(b.since ?? 0);
     const fresh = (await ref.get()).get("lastCall") as { executionId?: string; at?: string } | undefined;
-    if (!fresh?.executionId || Date.parse(fresh.at ?? "") < since - 5_000) return { status: "queued", done: false, transcript: "" };
-    return getExecution(BOLNA_API_KEY.value(), fresh.executionId);
+    const main = !fresh?.executionId || Date.parse(fresh.at ?? "") < since - 5_000
+      ? { status: "queued", done: false, transcript: "" }
+      : await getExecution(BOLNA_API_KEY.value(), fresh.executionId);
+
+    // A decline frees the seat and calls waitlist #1: follow that call too.
+    const promos = (await db().collection("callQueue").where("reason", "==", "waitlist_promotion").get()).docs
+      .map((d) => ({ id: d.id, ...d.data() } as { id: string; reason?: string; createdAtMs?: number; registrantId?: string; status?: string; executionId?: string | null }));
+    const p = pickFollowUp(promos, since - 5_000);
+    let followUp = null;
+    if (p) {
+      const who = p.registrantId ? await db().collection("registrants").doc(p.registrantId).get() : null;
+      const view = p.executionId ? await getExecution(BOLNA_API_KEY.value(), p.executionId) : { status: p.status ?? "queued", done: false, transcript: "" };
+      followUp = { name: who?.get("name") ?? "the next guest", waitlistRank: 1, ...view };
+    }
+    return { ...main, followUp };
   }
   throw new Error('Pass action "start" or "status".');
 }));
-

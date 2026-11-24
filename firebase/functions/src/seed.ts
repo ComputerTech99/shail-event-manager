@@ -16,6 +16,8 @@ export interface SeedPayload {
     waitlistRank?: number; callbackTime?: string; notes?: string; language?: string;
   }>;
   promptEngine?: Array<{ id: string; [k: string]: unknown }>;
+  /** Keep a copy of events + registrants so the dashboard's Demo call can restore the demo exactly. Default true. */
+  snapshot?: boolean;
 }
 
 /** Documents that describe the shape of collections the backend writes at runtime. */
@@ -88,6 +90,10 @@ export async function runSeed(p: SeedPayload) {
 
   for (const [col, data] of Object.entries(SCHEMA_DOCS)) {
     batch.set(db.collection(col).doc("_schema"), data);
+  }
+
+  if (p.snapshot !== false && p.registrants?.length) {
+    batch.set(db.collection("_demo").doc("seed"), { events: p.events ?? [], registrants: p.registrants, savedAt: now });
   }
 
   const eventIds = (p.events ?? []).map((e) => e.id);
