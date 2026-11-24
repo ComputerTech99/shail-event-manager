@@ -7,7 +7,7 @@ instant-navigation checks). Check `node_modules/next/dist/docs/` before using an
 ## Routes
 - `/` landing page (deck slides 1–5, 9, 11, 12). `/demo` "Get a call from Shail".
 - `/app` dashboard: Overview (deck slide 8), `/app/waitlist`, `/app/calls`, `/app/calls/[id]` (call log, EN/HI per turn),
-  `/app/inbox`, `/app/insights`, `/app/setup` (4-step wizard). The dashboard layout sets `instant = false` and wraps in Suspense.
+  `/app/inbox`, `/app/insights`, `/app/setup` (4-step wizard). Only the sidebar (usePathname) and call detail (useParams) sit in Suspense, so pages always prerender; never wrap the whole shell or hide children behind a loading state.
 - `/api/luma?url=` server-side Luma lookup (Luma blocks browsers).
 
 ## Data rules
