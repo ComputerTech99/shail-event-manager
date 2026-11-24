@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BRAND } from "../src/brand";
-import { LLM, SYNTHESIZER, TRANSCRIBER, TURN_TAKING } from "../src/voice";
+import { LLM, MULTILINGUAL, PRE_CALL, SYNTHESIZER_EN, TRANSCRIBER_EN, TURN_TAKING } from "../src/voice";
 
 const PROJECT = "riya-event-ops-485f";
 const root = join(__dirname, "..");
@@ -66,33 +66,27 @@ export function applyDesired(cfg: Record<string, any>, prompts: { system: string
   const task = cfg.tasks?.[0];
   if (!task) throw new Error("Agent has no task_1");
   const tc = task.tools_config ?? {};
+  const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 
-  const { buffer_size, provider, ...providerConfig } = SYNTHESIZER;
-  tc.synthesizer = {
-    ...(tc.synthesizer ?? {}),
-    provider,
-    stream: true,
-    buffer_size,
-    provider_config: { ...(tc.synthesizer?.provider_config ?? {}), ...providerConfig },
-  };
-  tc.transcriber = { ...(tc.transcriber ?? {}), ...TRANSCRIBER, language_hints: [...TRANSCRIBER.language_hints] };
-  // One STT and one TTS handle both languages, so no per-language provider switching (Bolna: only then is it needed).
-  tc.multilingual_config = null;
+  // English is the base pipeline; Hindi is a second language Bolna switches to only on request.
+  tc.transcriber = { ...(tc.transcriber ?? {}), ...clone(TRANSCRIBER_EN) };
+  tc.transcriber.language_hints = null; // English stays strictly English; Hindi has its own transcriber
+  tc.synthesizer = { ...(tc.synthesizer ?? {}), ...clone(SYNTHESIZER_EN),
+    provider_config: { ...(tc.synthesizer?.provider_config ?? {}), ...clone(SYNTHESIZER_EN.provider_config) } };
+  tc.multilingual_config = clone(MULTILINGUAL);
 
   if (tc.llm_agent?.llm_config) {
     Object.assign(tc.llm_agent.llm_config, LLM);
     tc.llm_agent.llm_config.extraction_details = prompts.extraction;
   }
 
+  // Tool fillers: Bolna speaks a default when this is empty, so make it Shail's short acknowledgement.
   const tools = tc.api_tools?.tools;
   if (Array.isArray(tools)) {
-    for (const t of tools) t.pre_call_message = "";
+    for (const t of tools) t.pre_call_message = clone(PRE_CALL[t.name ?? t.key] ?? { en: "Okay.", hi: "ठीक है।" });
   }
-  if (tc.api_tools?.tools_params) {
-    for (const name of Object.keys(tc.api_tools.tools_params)) {
-      const p = tc.api_tools.tools_params[name];
-      if (p) p.pre_call_message = "";
-    }
+  for (const [name, p] of Object.entries<any>(tc.api_tools?.tools_params ?? {})) {
+    if (p) p.pre_call_message = clone(PRE_CALL[name] ?? { en: "Okay.", hi: "ठीक है।" });
   }
   task.tools_config = tc;
 
@@ -130,6 +124,7 @@ function summarise(a: Record<string, any>) {
     welcome: cfg.agent_welcome_message,
     transcriber: tc.transcriber,
     synthesizer: tc.synthesizer,
+    multilingual: tc.multilingual_config,
     llm: tc.llm_agent?.llm_config ?? tc.llm_agent,
     tools: (tc.api_tools?.tools ?? []).map((t: any) => ({ name: t.name ?? t.key, pre_call_message: t.pre_call_message })),
     tools_params_pre_call: Object.fromEntries(Object.entries(tc.api_tools?.tools_params ?? {}).map(([k, v]: [string, any]) => [k, v?.pre_call_message])),
