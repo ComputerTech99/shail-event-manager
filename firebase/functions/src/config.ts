@@ -22,6 +22,8 @@ export const MAX_CONCURRENT_CALLS = defineInt("MAX_CONCURRENT_CALLS", { default:
 export const CALL_START_HOUR = defineInt("CALL_START_HOUR", { default: 10 });
 export const CALL_END_HOUR = defineInt("CALL_END_HOUR", { default: 20 });
 export const CALL_TIMEZONE = defineString("CALL_TIMEZONE", { default: "Asia/Kolkata" });
+/** Warm copies of Shail's lookup and save tools, so calls never wait on a cold start. Set 0 after the pitch to save cost. */
+export const TOOL_MIN_INSTANCES = defineInt("TOOL_MIN_INSTANCES", { default: 1 });
 
 export const COL = {
   registrants: "registrants",

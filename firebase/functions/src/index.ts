@@ -5,7 +5,7 @@ import { logger } from "firebase-functions";
 import type { Response } from "express";
 import {
   ADMIN_TOKEN, BOLNA_AGENT_ID, BOLNA_API_KEY, BOLNA_FROM_NUMBER, CALL_END_HOUR, CALL_START_HOUR, CALL_TIMEZONE,
-  MAX_CONCURRENT_CALLS, REGION, TOOL_TOKEN, WEBHOOK_TOKEN,
+  MAX_CONCURRENT_CALLS, REGION, TOOL_MIN_INSTANCES, TOOL_TOKEN, WEBHOOK_TOKEN,
 } from "./config";
 import { body, onlyPost, requireToken } from "./http";
 import * as reg from "./registrants";
@@ -48,7 +48,7 @@ const admin = (handler: (b: Record<string, unknown>, req: Request) => Promise<un
 // ------------------------------------------------------------------ Shail's tools
 
 /** Custom tool: lookup_registrant { registrant_id } */
-export const lookupRegistrant = onRequest({ secrets: [TOOL_TOKEN] }, async (req, res) => {
+export const lookupRegistrant = onRequest({ secrets: [TOOL_TOKEN], minInstances: TOOL_MIN_INSTANCES }, async (req, res) => {
   if (!onlyPost(req, res) || !requireToken(req, res, TOOL_TOKEN.value())) return;
   try {
     res.json(await reg.lookupRegistrant(body(req).registrant_id));
@@ -56,7 +56,7 @@ export const lookupRegistrant = onRequest({ secrets: [TOOL_TOKEN] }, async (req,
 });
 
 /** Custom tool: update_registrant { registrant_id, field, value } */
-export const updateRegistrant = onRequest({ secrets: [TOOL_TOKEN] }, async (req, res) => {
+export const updateRegistrant = onRequest({ secrets: [TOOL_TOKEN], minInstances: TOOL_MIN_INSTANCES }, async (req, res) => {
   if (!onlyPost(req, res) || !requireToken(req, res, TOOL_TOKEN.value())) return;
   try {
     const b = body(req);
