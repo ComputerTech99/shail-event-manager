@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { CallLog, type Turn } from '@/components/CallLog';
+import { LiveWave } from '@/components/live/LiveWave';
+import { PhoneCall } from '@/components/live/PhoneCall';
 import { Button, Label, Pill } from '@/components/ui';
 import { BRAND } from '@/config/brand';
 import { cx } from '@/lib/cx';
@@ -107,9 +109,12 @@ export function DemoCall() {
 
   return (
     <div className="frame grid lg:grid-cols-2">
-      <div className="flex flex-col gap-6 bg-blue p-5 text-[#111] sm:p-7">
-        <Pill tone="ink" mono className="self-start !bg-[#111] !text-[#f4f4f1]">● {phase === 'form' ? 'Live demo' : PHASE_LABEL[phase]}</Pill>
-        {left}
+      <div className="relative flex flex-col gap-6 overflow-hidden bg-blue p-5 pb-40 text-[#111] sm:p-8 sm:pb-44">
+        <LiveWave cols={200} rows={16} seed={9} crest={0.5} speed={phase === 'talking' ? 2.2 : 0.8} className="absolute inset-x-0 bottom-0 text-[#111]/35" />
+        <Pill tone="ink" mono className="relative self-start !bg-[#111] !text-[#f4f4f1]">
+          <span className="size-1.5 animate-pulse rounded-full bg-[#6b8fb8]" /> {phase === 'form' ? 'Live demo' : PHASE_LABEL[phase]}
+        </Pill>
+        <div className="relative">{left}</div>
       </div>
       <div className="flex min-h-[420px] flex-col bg-panel rule-t lg:border-t-0">
         <div className="mono flex justify-between rule-b px-4 py-3 text-[12px]">
@@ -119,12 +124,12 @@ export function DemoCall() {
         {turns.length ? (
           <CallLog turns={turns} agentName={BRAND.agentName} callerName={first} live={phase === 'talking'} className="flex-1" />
         ) : (
-          <div className="flex flex-1 flex-col justify-center gap-3 px-5 py-10">
-            <Label>What to expect</Label>
-            <p className="max-w-[40ch] text-[16px] leading-relaxed">
-              {BRAND.agentName} opens in English. Answer in Hindi or Hinglish and she switches with you. Every answer you give lands here as you speak.
+          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-5 py-10">
+            <div className="w-full max-w-[300px] scale-[0.92]"><PhoneCall /></div>
+            <p className="max-w-[40ch] text-center text-[15px] leading-relaxed text-muted">
+              {BRAND.agentName} opens in English. Answer in Hindi or Hinglish and she switches with you. Your answers land here as you speak.
             </p>
-            <div className="flex gap-2"><Pill mono>English</Pill><Pill>हिन्दी</Pill><Pill mono>Hinglish</Pill></div>
+            <Label>Waiting for your number</Label>
           </div>
         )}
       </div>

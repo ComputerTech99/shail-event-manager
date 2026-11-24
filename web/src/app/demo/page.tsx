@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { SiteHeader } from '@/components/landing/SiteChrome';
+import { SignalLine } from '@/components/live/Dividers';
+import { Reveal, RotatingText } from '@/components/live/Motion';
 import { Label } from '@/components/ui';
 import { BRAND } from '@/config/brand';
 import { DemoCall } from './DemoCall';
@@ -10,20 +12,28 @@ const GUARDS = ['Calls only between 10 am and 8 pm', 'Consent before every call'
 
 export default function DemoPage() {
   return (
-    <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-20 sm:px-8">
+    <>
       <SiteHeader />
-      <section className="frame grid lg:grid-cols-[1.3fr_1fr]">
-        <div className="p-5 sm:p-7 lg:rule-r">
-          <Label>Hear {BRAND.agentName}</Label>
-          <h1 className="headline mt-4 text-[clamp(2.6rem,6vw,4.6rem)]">
-            <span className="text-faint">Don&apos;t take our word for it.</span><br />Take her call.
-          </h1>
-        </div>
-        <ul className="rule-t p-5 text-[15px] sm:p-7 lg:border-t-0">
-          {GUARDS.map((g) => <li key={g} className="rule-b py-2.5"><span className="mr-3 text-muted">—</span>{g}</li>)}
-        </ul>
-      </section>
-      <div className="mt-6"><DemoCall /></div>
-    </div>
+      <div className="mx-auto max-w-[1400px] px-4 pb-16 pt-28 sm:px-8">
+        <section className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+          <div>
+            <Reveal><Label>Hear {BRAND.agentName}</Label></Reveal>
+            <Reveal delay={0.1}>
+              <h1 className="headline mt-5 text-[clamp(2.8rem,6.4vw,5.6rem)]">
+                <span className="text-faint">Don&apos;t take our word for it.</span><br />
+                Take her call in <RotatingText items={['English.', 'हिन्दी.', 'Hinglish.']} every={2000} />
+              </h1>
+            </Reveal>
+          </div>
+          <ul className="text-[17px]">
+            {GUARDS.map((g, i) => (
+              <Reveal key={g} delay={0.2 + i * 0.08}><li className="flex gap-4 rule-b py-3"><span className="text-blue">●</span>{g}</li></Reveal>
+            ))}
+          </ul>
+        </section>
+        <Reveal delay={0.2} className="mt-12"><DemoCall /></Reveal>
+      </div>
+      <SignalLine />
+    </>
   );
 }

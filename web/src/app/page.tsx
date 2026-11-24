@@ -7,6 +7,9 @@ import { LiveWave } from '@/components/live/LiveWave';
 import { CountUp, DrawLine, IstClock, Marquee, Reveal, RiseLetters, RotatingText } from '@/components/live/Motion';
 import { NoShowStory } from '@/components/live/NoShowStory';
 import { PhoneCall } from '@/components/live/PhoneCall';
+import { BulkLines, FreeCap, PerSeatMeter } from '@/components/live/PlanVisuals';
+import { SignalLine, SourceStrip, WordDrift } from '@/components/live/Dividers';
+import * as motion from 'motion/react-client';
 import { ButtonLink, Label, Pill } from '@/components/ui';
 import { BRAND } from '@/config/brand';
 
@@ -29,9 +32,9 @@ const FIXES = [
 ];
 
 const PLANS = [
-  { name: 'Free', body: 'Student clubs and community meetups, up to a fixed attendee cap.' },
-  { name: 'Pay per confirmed seat', body: 'Paid events and ticketed workshops. Organisers only pay when a seat is actually filled.', blue: true },
-  { name: 'Plans', body: 'Conference organisers, HR and training teams, with bulk calling and integrations.' },
+  { name: 'Free', who: 'Clubs and meetups', body: 'Student clubs and community meetups, up to a fixed attendee cap.' },
+  { name: 'Pay per confirmed seat', who: 'Paid events and workshops', body: 'Organisers only pay when a seat is actually filled. Missed calls and declines cost nothing.', blue: true },
+  { name: 'Plans', who: 'Conferences, HR, training', body: 'Bulk calling, team seats and integrations for organisers who run events every month.' },
 ];
 
 const ROADMAP = [
@@ -101,7 +104,7 @@ export default function Home() {
       </section>
 
       {/* ───────── Problem ───────── */}
-      <section id="problem" className="rule-b">
+      <section id="problem">
         <div className={`${wrap} grid gap-12 py-20 lg:grid-cols-2 lg:py-28`}>
           <div>
             <Reveal><Label>The problem</Label></Reveal>
@@ -128,9 +131,14 @@ export default function Home() {
         </div>
       </section>
 
+      <WordDrift
+        top={['Ignored', 'Muted', "Doesn't scale", 'Left on read', 'Unopened']}
+        bottom={['Answered', 'Confirmed', 'Seat refilled', 'हाँ, आऊँगा', 'Waitlist moved']}
+      />
+
       {/* ───────── Why fixes fail ───────── */}
       <section className={`${wrap} py-20 lg:py-28`}>
-        <div className="grid gap-px bg-line md:grid-cols-3">
+        <div className="grid divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
           {FIXES.map((f, i) => (
             <Reveal key={f.title} delay={i * 0.12} className="flex h-full flex-col gap-4 bg-paper p-6 sm:p-8">
               <Label>{f.kind}</Label>
@@ -143,7 +151,7 @@ export default function Home() {
             </Reveal>
           ))}
         </div>
-        <div className="mt-px grid gap-px bg-line md:grid-cols-3">
+        <div className="grid divide-y divide-line border-t border-line md:grid-cols-3 md:divide-x md:divide-y-0">
           <Reveal className="bg-paper p-6 sm:p-8 md:col-span-2">
             <p className="headline text-[clamp(2.4rem,5.4vw,4.6rem)]">
               <span className="text-faint">Nobody picks up a form.</span><br />People pick up a phone.
@@ -191,7 +199,7 @@ export default function Home() {
           </h2>
         </Reveal>
         <Reveal delay={0.2} className="mt-12 hidden md:block"><FlowLoop /></Reveal>
-        <ol className="mt-10 grid gap-px bg-line md:hidden">
+        <ol className="mt-10 grid divide-y divide-line border-y border-line md:hidden">
           {[['Input', 'Guest list from Luma, Devfolio or a CSV'], ['Calling', `${BRAND.agentName} calls, two at a time`], ['Confirmed', 'Team, food and T-shirt saved'], ['Declined', 'Seat freed on the spot'], ['Waitlist #1', 'Next person gets the seat and a call']].map(([k, t], i) => (
             <Reveal key={k} delay={i * 0.08}>
               <li className={`flex flex-col gap-2 p-5 ${i === 1 ? 'bg-ink text-paper' : i === 4 ? 'bg-blue text-[#111]' : 'bg-paper'}`}>
@@ -238,15 +246,27 @@ export default function Home() {
         </Reveal>
       </section>
 
+      <SourceStrip />
+
       {/* ───────── Pricing + roadmap ───────── */}
-      <section id="pricing" className="rule-t">
+      <section id="pricing">
         <div className={`${wrap} py-20 lg:py-28`}>
           <Reveal><Label>How it makes money</Label></Reveal>
-          <div className="mt-8 grid gap-px bg-line md:grid-cols-[1fr_1.5fr_1.3fr]">
+          <Reveal delay={0.05}>
+            <h2 className="headline mt-5 max-w-[18ch] text-[clamp(2.4rem,4.6vw,4rem)]">
+              Pay when a seat fills. <span className="text-faint">Not before.</span>
+            </h2>
+          </Reveal>
+          <div className="mt-12 grid divide-y divide-line md:grid-cols-[1fr_1.4fr_1.2fr] md:divide-x md:divide-y-0">
             {PLANS.map((p, i) => (
-              <Reveal key={p.name} delay={i * 0.12} className={`flex min-h-[220px] flex-col gap-3 p-6 sm:p-8 ${p.blue ? 'bg-blue text-[#111]' : 'bg-paper'}`}>
-                <h3 className="headline text-[clamp(1.8rem,2.8vw,2.4rem)]">{p.name}</h3>
-                <p className="max-w-[34ch] text-[16px]">{p.body}</p>
+              <Reveal key={p.name} delay={i * 0.12} className="h-full">
+                <motion.div whileHover={{ y: -6 }} transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+                  className={`group flex h-full min-h-[380px] flex-col gap-3 p-6 sm:p-8 ${p.blue ? 'bg-blue text-[#111]' : 'bg-paper'}`}>
+                  <div className="mono text-[11px] opacity-70">{p.who}</div>
+                  <h3 className="headline text-[clamp(1.9rem,2.8vw,2.5rem)]">{p.name}</h3>
+                  <p className="max-w-[34ch] text-[16px]">{p.body}</p>
+                  <div className="mt-auto pt-8">{i === 0 ? <FreeCap /> : i === 1 ? <PerSeatMeter /> : <BulkLines />}</div>
+                </motion.div>
               </Reveal>
             ))}
           </div>
@@ -266,19 +286,51 @@ export default function Home() {
         </div>
       </section>
 
+      <SignalLine />
+
       {/* ───────── Closing ───────── */}
-      <footer className="grid rule-t lg:grid-cols-[1.2fr_1fr]">
-        <div className="flex flex-col justify-between gap-12 px-4 py-16 sm:px-8 lg:py-24">
-          <Reveal>
-            <p className="display text-[clamp(4.4rem,11vw,10rem)]">Every<br />seat, <span className="text-faint">filled.</span></p>
-          </Reveal>
-          <div className="space-y-2">
-            <Label className="!text-ink">{BRAND.team} · {BRAND.members.join(' · ')}</Label>
-            <Label>{BRAND.credit}</Label>
+      <footer>
+        <div className="grid lg:grid-cols-[1.2fr_1fr]">
+          <div className="flex flex-col justify-center px-4 py-16 sm:px-8 lg:py-24">
+            <Reveal>
+              <p className="display text-[clamp(4.4rem,11vw,10rem)]">Every<br />seat, <span className="text-faint">filled.</span></p>
+            </Reveal>
+          </div>
+          <div className="flex items-center justify-center bg-blue px-6 py-16">
+            <FullRoom cols={12} rows={8} />
           </div>
         </div>
-        <div className="flex items-center justify-center bg-blue px-6 py-16">
-          <FullRoom cols={12} rows={8} />
+        <div className="band-dark">
+          <div className={`${wrap} grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]`}>
+            <div>
+              <div className="text-[26px] font-medium tracking-[-0.02em]">{BRAND.wordmark}</div>
+              <p className="mt-2 max-w-[30ch] text-[15px] text-muted">The voice agent that confirms your guests and refills every freed seat.</p>
+              <ButtonLink href="/demo" tone="blue" className="mt-5">Get a call from {BRAND.agentName}</ButtonLink>
+            </div>
+            <nav aria-label="Product" className="text-[15px]">
+              <Label>Product</Label>
+              <ul className="mt-3 space-y-2">
+                <li><a href="#how" className="hover:text-blue">How it works</a></li>
+                <li><a href="#pricing" className="hover:text-blue">Pricing</a></li>
+                <li><a href="/demo" className="hover:text-blue">Hear {BRAND.agentName}</a></li>
+                <li><a href="/login" className="hover:text-blue">Organiser sign in</a></li>
+              </ul>
+            </nav>
+            <div className="text-[15px]">
+              <Label>Built by</Label>
+              <p className="mt-3">{BRAND.team}</p>
+              <ul className="mt-1 space-y-1 text-muted">{BRAND.members.map((m) => <li key={m}>{m}</li>)}</ul>
+            </div>
+            <div className="text-[15px]">
+              <Label>Code</Label>
+              <a href={`https://${BRAND.repo}`} className="mono mt-3 block break-all text-[13px] hover:text-blue">{BRAND.repo}</a>
+              <p className="mt-3 text-muted">Built on Bolna and Firebase.</p>
+            </div>
+          </div>
+          <div className={`${wrap} mono flex flex-wrap justify-between gap-2 rule-t py-5 text-[11px] text-muted`}>
+            <span>© 2026 {BRAND.productName} · {BRAND.tagline}</span>
+            <span>Bengaluru · calls 10 am to 8 pm IST</span>
+          </div>
         </div>
       </footer>
     </>

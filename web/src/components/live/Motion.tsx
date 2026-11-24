@@ -74,10 +74,10 @@ export function DrawLine({ className, delay = 0, duration = 0.9 }: { className?:
 }
 
 /** Infinite horizontal ticker. Children are rendered twice for a seamless loop. */
-export function Marquee({ children, speed = 40, className }: { children: ReactNode; speed?: number; className?: string }) {
+export function Marquee({ children, speed = 40, reverse, className }: { children: ReactNode; speed?: number; reverse?: boolean; className?: string }) {
   return (
     <div className={cx('overflow-hidden', className)}>
-      <div className="animate-marquee flex w-max hover:[animation-play-state:paused]" style={{ ['--marquee-speed' as string]: `${speed}s` }}>
+      <div className="animate-marquee flex w-max hover:[animation-play-state:paused]" style={{ ['--marquee-speed' as string]: `${speed}s`, animationDirection: reverse ? 'reverse' : undefined }}>
         <div className="flex shrink-0">{children}</div>
         <div className="flex shrink-0" aria-hidden>{children}</div>
       </div>
