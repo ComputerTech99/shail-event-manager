@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar, Chip, OutcomeBadge } from '@/components/dash/Bits';
 import { PageHead } from '@/components/dash/Card';
+import { DemoCallButton } from '@/components/dash/DemoCall';
 import { Counter } from '@/components/ui';
 import { BRAND } from '@/config/brand';
 import { isRetryable, outcomeOf, type Outcome } from '@/data/normalize';
@@ -46,7 +47,7 @@ export default function Calls() {
 
   return (
     <>
-      <PageHead title="Calls" hint={`Every call ${BRAND.agentName} has made, newest first. Open one to read the conversation.`} />
+      <PageHead title="Calls" hint={`Every call ${BRAND.agentName} has made, newest first. Open one to read the conversation.`} actions={<DemoCallButton />} />
 
       <div className="mb-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
         {stats.map((s) => (

@@ -54,3 +54,29 @@ export async function placeCall(input: PlaceCallInput): Promise<PlaceCallResult>
   }
   return { executionId: data.execution_id, status: String(data.status ?? "queued") };
 }
+
+const TERMINAL = ["completed", "call-disconnected", "no-answer", "busy", "failed", "canceled", "cancelled", "error", "stopped"];
+
+/** What the dashboard's live demo panel needs from a Bolna execution. Never includes phone numbers. */
+export function liveView(e: Record<string, any>) {
+  const status = String(e.status ?? "queued");
+  const dur = Number(e.conversation_duration ?? e.telephony_data?.duration ?? 0);
+  return {
+    executionId: String(e.id ?? e.execution_id ?? ""),
+    status,
+    transcript: typeof e.transcript === "string" ? e.transcript : "",
+    durationSec: Number.isFinite(dur) ? Math.round(dur) : 0,
+    extracted: (e.extracted_data && typeof e.extracted_data === "object" ? e.extracted_data : null) as Record<string, unknown> | null,
+    done: TERMINAL.includes(status.toLowerCase()),
+  };
+}
+
+/** One Bolna execution, mapped for the live view. */
+export async function getExecution(apiKey: string, executionId: string) {
+  const res = await fetch(`https://api.bolna.ai/executions/${encodeURIComponent(executionId)}`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!res.ok) throw new BolnaError(`Bolna execution lookup failed (${res.status})`, res.status);
+  return liveView((await res.json()) as Record<string, any>);
+}

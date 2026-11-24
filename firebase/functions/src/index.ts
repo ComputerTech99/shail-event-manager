@@ -4,7 +4,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 import type { Response } from "express";
 import {
-  ADMIN_TOKEN, BOLNA_AGENT_ID, BOLNA_API_KEY, BOLNA_FROM_NUMBER, CALL_END_HOUR, CALL_START_HOUR, CALL_TIMEZONE,
+  ADMIN_TOKEN, BOLNA_AGENT_ID, DEMO_REGISTRANT_ID, BOLNA_API_KEY, BOLNA_FROM_NUMBER, CALL_END_HOUR, CALL_START_HOUR, CALL_TIMEZONE,
   MAX_CONCURRENT_CALLS, REGION, TOOL_MIN_INSTANCES, TOOL_TOKEN, WEBHOOK_TOKEN,
 } from "./config";
 import { body, onlyPost, requireToken } from "./http";
@@ -214,3 +214,42 @@ export const adminSeed = onRequest({ secrets: [ADMIN_TOKEN] }, admin(async (b) =
  */
 export const placeCall = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], timeoutSeconds: 60 }, admin((b) =>
   queueRegistrantCall(b.registrantId, b.reason, dialerDeps())));
+
+/**
+ * Dashboard "Demo call" for presenting to judges. Admin token only (called by the web server, never the browser).
+ * - { action: "start" }: reset the demo registrant's answers so Shail asks everything, then queue the call through the
+ *   normal dialer (calling window and concurrency rules apply). Refuses if a demo call began in the last 90 seconds.
+ * - { action: "status", since }: the demo registrant's latest call since `since` (ms), as a live view from Bolna.
+ */
+export const demoCall = onRequest({ secrets: [ADMIN_TOKEN, BOLNA_API_KEY], timeoutSeconds: 60 }, admin(async (b) => {
+  const { firestore: db } = await import("./db");
+  const { FieldValue } = await import("firebase-admin/firestore");
+  const { getExecution } = await import("./bolna");
+  const id = DEMO_REGISTRANT_ID.value();
+  const ref = db().collection("registrants").doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error(`Demo registrant ${id} not found. Re-seed the demo data.`);
+
+  if (b.action === "start") {
+    const last = Date.parse(String(snap.get("lastCall.at") ?? ""));
+    if (Number.isFinite(last) && Date.now() - last < 90_000) {
+      throw new Error("A demo call started less than a minute and a half ago. Wait for it to finish.");
+    }
+    await ref.update({
+      status: "registered", teamName: null, teamSize: null, foodPref: null, tshirtSize: null,
+      callbackTime: null, waitlistRank: null, teammates: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(),
+    });
+    const startedAt = Date.now();
+    const q = await queueRegistrantCall(id, "call_now", dialerDeps());
+    return { startedAt, registrantId: id, name: snap.get("name"), queue: { status: q.status, note: q.note, executionId: q.executionId } };
+  }
+
+  if (b.action === "status") {
+    const since = Number(b.since ?? 0);
+    const fresh = (await ref.get()).get("lastCall") as { executionId?: string; at?: string } | undefined;
+    if (!fresh?.executionId || Date.parse(fresh.at ?? "") < since - 5_000) return { status: "queued", done: false, transcript: "" };
+    return getExecution(BOLNA_API_KEY.value(), fresh.executionId);
+  }
+  throw new Error('Pass action "start" or "status".');
+}));
+
