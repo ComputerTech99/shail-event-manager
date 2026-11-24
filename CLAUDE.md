@@ -28,17 +28,32 @@ Shail is an event-ops platform: a Bolna voice agent, also named **Shail** (femal
 - New HTTPS functions can return Cloud Run 401 HTML after their first deploy. Redeploy with `--force`.
 - Luma public pages give event details only. Guests come from the host's CSV export.
 
-## Voice decisions (bilingual; the 2026-11-15 "English only" decision is reversed)
+## Voice decisions (user decisions 2026-11-24)
 
-Source of truth: `firebase/functions/src/voice.ts`. Applied only by `npm run agent -- sync`.
+Source of truth: `firebase/functions/src/voice.ts`, applied only by `npm run agent -- sync` (tested in `test/agent.test.ts`).
 
-- **STT**: Sarvam `saaras:v4`, language `hi` (Bolna rejects `hi-IN` for Sarvam), `language_hints: [en, hi]`. Built for Hindi–English code-switching. Bolna documents Deepgram nova-3 as English-only.
-- **TTS**: Sarvam `bulbul:v3`, voice `priya` (female; already used on live calls), language `hi-IN`. One voice for the whole call. Alternatives to audition: kavya, ritu, simran, shreya.
-- **Script convention**: Hindi in Devanagari, English in Latin, in the same sentence (Sarvam's guidance; romanised Hindi degrades bulbul). **Not yet verified by ear**: test call 1 checks that pure English still sounds natural under `hi-IN`. Fallback if not: `multilingual_config` with the same voice in `en-IN`/`hi-IN`.
-- `multilingual_config: null`: Bolna needs it only to switch providers per language, and one STT and one TTS cover both languages.
-- **Turn-taking**: endpointing 400 ms (Hindi speakers pause mid-sentence). Interruption needs **2 words** (was 1), so "haan" or "hmm" backchannels don't cut Shail off. Fillers and backchanneling off.
-- **LLM**: `gpt-4.1-mini` (~150 ms TTFT, among Bolna's fastest), temperature 0.3, max_tokens 150 (Devanagari costs 2–3× tokens per word).
-- **Prompt policy**: open in English; mirror the caller into natural Hinglish (never shuddh Hindi); feminine grammar ("करूँगी"); ≤20 words per turn; numbers and sizes as words; ≤3 options; **tool values and saved data always English**. The webhook's `canonicalExtraction` and `normalise` map Hindi answers to the English enums as a safety net.
+- **English by default; Hindi only when the caller asks.** Bolna `multilingual_config` with `active_language: "en"` and
+  `language_switch_trigger: "caller_requested"`: speaking a few Hindi words does not switch; "Hindi mein baat karo" does.
+  Bolna plays the language's `handoff_message`; the prompt says not to repeat it.
+- **Why per-language STT:** the first live call (exec `9eb62ecf…`) used Sarvam `hi` for everything; it wrote the caller's
+  English in Devanagari ("आई कैन हियर यू"), so the LLM kept flipping to Hindi.
+  - English: Deepgram `nova-2` `en` (proven on earlier live calls), keywords boosted, no `language_hints`.
+  - Hindi: Sarvam `saaras:v4` `hi` (Bolna rejects `hi-IN` for Sarvam).
+- **TTS:** Sarvam `bulbul:v3` voice `priya` in both languages (`en-IN` / `hi-IN`), so it is one voice all call.
+- **Script convention:** English turns in Latin only; Hindi turns with Hindi in Devanagari and English words in Latin
+  (Sarvam's guidance). Still to confirm by ear on a Hindi call.
+- **Tool fillers:** Bolna speaks "Just give me a moment, I'll be back with you." when `pre_call_message` is empty, and has
+  no documented way to silence it. So each tool's `pre_call_message` is a per-language acknowledgement
+  ({en: "Got it.", hi: "ठीक है।"} etc.) and the prompt tells the LLM not to add its own.
+- **Turn-taking:** endpointing 400 ms; interruption needs 2 words ("haan"/"hmm" don't cut Shail off). Fillers and
+  backchanneling off. LLM `gpt-4.1-mini` (~150 ms TTFT), temperature 0.3, max_tokens 150.
+- **Replies:** answers from `{event_info}` (event facts), answers questions before returning to the flow, takes several
+  answers at once, never guesses, is honest about being an AI. Tool values and saved data always English
+  (`canonicalExtraction` / `normalise` map Hindi answers as a safety net).
+- **Syl** (Bolna's own STT for short replies like "haan"/"ji"/"theek hai"; claims 93% on one-word replies): not in
+  Bolna's API docs or STT provider list as of 2026-11-24, so it can't be set from `voice.ts`. If it appears in the Bolna
+  dashboard, select it there, read the exact provider/model with `npm run agent -- show`, and pin it in `voice.ts`
+  (a sync otherwise overwrites dashboard changes).
 
 ## Bolna gotchas
 

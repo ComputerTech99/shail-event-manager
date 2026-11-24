@@ -1,40 +1,78 @@
 /**
- * Shail's voice pipeline on Bolna: one source of truth for STT, TTS, LLM and turn-taking.
+ * Shail's voice pipeline on Bolna: one source of truth for STT, TTS, LLM, language switching and turn-taking.
  * Applied to the live agent only through `npm run agent -- sync` (dry run first).
- * Every value has a reason; see CLAUDE.md "Voice decisions".
+ *
+ * Language policy (user decision, 2026-11-24): English by default; switch to Hindi only when the caller asks.
+ * Bolna does this natively with multilingual_config + language_switch_trigger "caller_requested"
+ * (docs: customizations/multilingual-config-reference, language-switching-behavior).
+ * First live call showed why one Hindi transcriber for everything fails: Sarvam in "hi" mode wrote the caller's
+ * English in Devanagari ("आई कैन हियर यू"), so the LLM kept flipping to Hindi.
  */
 
-/** Speech-to-text. Sarvam is trained on Indian code-mixed speech; Bolna documents Deepgram nova-3 as English-only. */
-export const TRANSCRIBER = {
-  provider: "sarvam",
-  model: "saaras:v4", // Bolna's recommended Sarvam model; saarika:v2.5 is deprecated
-  language: "hi", // Bolna rejects "hi-IN" for Sarvam. "hi" transcribes Hindi, English and Hinglish.
-  language_hints: ["en", "hi"],
+const KEYWORDS = [
+  'Shail', 'hackathon', 'veg', 'non-veg', 'Jain', 'solo', 'medium', 'large', 'double XL', 'extra small',
+  'haan', 'nahi', 'theek hai', 'Hindi',
+].map((k) => `${k}:2`).join(',');
+
+/** English speech-to-text: Deepgram, the model that ran Shail's first live calls. */
+export const TRANSCRIBER_EN = {
+  provider: 'deepgram',
+  model: 'nova-2',
+  language: 'en',
   stream: true,
   sampling_rate: 16000,
-  encoding: "linear16",
-  endpointing: 400, // ms of silence before a turn ends. Lower cuts off Hindi speakers who pause mid-sentence.
-  keywords: [
-    "Shail", "hackathon", "veg", "non-veg", "Jain", "solo", "medium", "large", "double XL", "extra small",
-    "haan", "nahi", "shayad", "shakahari", "pakka",
-  ].map((k) => `${k}:2`).join(","),
+  encoding: 'linear16',
+  endpointing: 400, // ms of silence before a turn ends
+  keywords: KEYWORDS,
 } as const;
 
-/** Text-to-speech: one female Indian voice for the whole call. Same voice id for Hindi and English. */
-export const SYNTHESIZER = {
-  provider: "sarvam",
-  model: "bulbul:v3",
-  voice: "Priya",
-  voice_id: "priya", // already used on live calls; alternatives to audition: kavya, ritu, simran, shreya
-  // hi-IN reads Devanagari Hindi and Latin English in one sentence (Sarvam's code-mix guidance).
-  language: "hi-IN",
-  speed: 1,
-  buffer_size: 150, // Bolna latency guide: 100-150 for the fastest first word
+/** Hindi / Hinglish speech-to-text, used only after the caller asks for Hindi. */
+export const TRANSCRIBER_HI = {
+  provider: 'sarvam',
+  model: 'saaras:v4', // Bolna's recommended Sarvam model
+  language: 'hi', // Bolna rejects "hi-IN" for Sarvam
+  stream: true,
+  sampling_rate: 16000,
+  encoding: 'linear16',
+  endpointing: 400,
 } as const;
+
+/** One voice for the whole call, in both languages: the same Sarvam speaker, only the language changes. */
+const voice = (language: 'en-IN' | 'hi-IN') => ({
+  provider: 'sarvam',
+  stream: true,
+  buffer_size: 150, // Bolna latency guide: 100-150 for the fastest first word
+  provider_config: { model: 'bulbul:v3', voice: 'Priya', voice_id: 'priya', language, speed: 1 },
+});
+export const SYNTHESIZER_EN = voice('en-IN');
+export const SYNTHESIZER_HI = voice('hi-IN');
+
+export const MULTILINGUAL = {
+  enabled: true,
+  active_language: 'en',
+  language_switch_trigger: 'caller_requested',
+  languages: {
+    en: { transcriber: TRANSCRIBER_EN, synthesizer: SYNTHESIZER_EN, agent_name: 'Shail',
+      handoff_message: 'Sure, switching to English.' },
+    hi: { transcriber: TRANSCRIBER_HI, synthesizer: SYNTHESIZER_HI, agent_name: 'Shail',
+      handoff_message: 'ज़रूर, अब हिंदी में बात करते हैं।' },
+  },
+} as const;
+
+/**
+ * Spoken while a tool runs. Bolna has no documented way to make this silent (an empty string falls back to
+ * "Just give me a moment, I'll be back with you."), so each one doubles as Shail's acknowledgement.
+ * The prompt tells the LLM not to add its own acknowledgement after a tool call.
+ */
+export const PRE_CALL: Record<string, { en: string; hi: string }> = {
+  lookup_registrant: { en: 'Great.', hi: 'बढ़िया।' },
+  update_registrant: { en: 'Got it.', hi: 'ठीक है।' },
+  release_seat: { en: 'No worries at all.', hi: 'कोई बात नहीं।' },
+};
 
 export const LLM = {
-  model: "gpt-4.1-mini", // ~150 ms TTFT per Bolna's latency guide, best in class there; strong tool calls and Hinglish
-  temperature: 0.3, // small variety in acknowledgements, still follows the script
+  model: 'gpt-4.1-mini', // ~150 ms TTFT per Bolna's latency guide; strong tool calls and Hinglish
+  temperature: 0.3,
   max_tokens: 150, // turns are ~20 words, but Devanagari costs 2-3x tokens per word, and tool-call JSON needs room
 } as const;
 
@@ -43,5 +81,5 @@ export const TURN_TAKING = {
   use_fillers: false,
   // Indian callers say "haan", "accha", "hmm" while listening. With 1 word each one cut Shail off.
   number_of_words_for_interruption: 2,
-  check_user_online_message: "Hello? Can you hear me? आवाज़ आ रही है?",
+  check_user_online_message: 'Hello? Can you hear me?',
 } as const;
