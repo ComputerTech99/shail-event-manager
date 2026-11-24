@@ -23,6 +23,11 @@ Shail is an event-ops platform: a Bolna voice agent, also named **Shail** (femal
 - Functions: tools `lookupRegistrant`, `updateRegistrant`, `releaseSeat`; `bolnaWebhook`; admin `upsertEvent`, `importGuests`, `launchEvent`, `dialerStatus`, `adminSeed`, `placeCall`; scheduled `dialerTick` (every minute).
 - **All outbound calls go through the `callQueue` dialer**: max 2 at once (Bolna limit), **10:00–20:00 IST only**, promotions first. Nothing calls Bolna directly except the dialer.
 - `placeCall` = enqueue only, `Bearer $ADMIN_TOKEN` only (server-to-server; the web server will hold the token).
+- `demoCall` (admin only) powers the dashboard's **Demo call** button: `start` resets `DEMO_REGISTRANT_ID` (R001, the
+  presenter's number from `seed/registrants.local.json`) and queues a call through the dialer (refuses within 90 s of the
+  last one); `status` returns a live view of that call from Bolna (no phone numbers). Web calls it via `/api/demo-call`
+  with `SHAIL_ADMIN_TOKEN` + `SHAIL_API_BASE` from `web/.env.local` (gitignored); on App Hosting these must come from
+  Secret Manager, never `NEXT_PUBLIC_`.
 - **Firestore rules are deny-all** (deployed 2026-11-24). Browsers never read Firestore; servers use the Admin SDK.
 - Calls carry six variables: `{name}`, `{registrant_id}`, `{event_name}`, `{event_date}`, `{venue}`, `{event_info}` (facts Shail may answer from, from `events/{id}.info`, max 1200 chars). All derived from `events/{id}`.
 - New HTTPS functions can return Cloud Run 401 HTML after their first deploy. Redeploy with `--force`.
