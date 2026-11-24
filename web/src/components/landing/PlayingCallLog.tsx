@@ -7,13 +7,13 @@ import { CallLog, type Turn } from '../CallLog';
 const TURNS: Turn[] = [
   { who: 'agent', at: 0, lang: 'EN', tags: [], text: `Hi Aarav, ${BRAND.agentName} here from DevSummit Bangalore. Got a minute?` },
   { who: 'caller', at: 4, lang: 'EN', tags: [], text: 'Yeah, go ahead.' },
-  { who: 'agent', at: 6, lang: 'EN', tags: [], text: "You're registered for Saturday. Can we count on you?" },
+  { who: 'agent', at: 6, lang: 'EN', tags: [], text: "You're registered for Sunday. Can we count on you?" },
   { who: 'caller', at: 9, lang: 'HI', tags: ['attending: yes'], text: 'Haan, pakka aaunga.' },
   { who: 'agent', at: 12, lang: 'HI', tags: [], text: 'बढ़िया! Lunch के लिए veg या non-veg?' },
   { who: 'caller', at: 14, lang: 'EN', tags: ['food: veg'], text: 'Veg, please.' },
   { who: 'agent', at: 16, lang: 'EN', tags: [], text: 'And your T-shirt size?' },
   { who: 'caller', at: 18, lang: 'EN', tags: ['t-shirt: M'], text: 'Medium.' },
-  { who: 'agent', at: 20, lang: 'EN', tags: [], text: 'Done. See you Saturday!' },
+  { who: 'agent', at: 20, lang: 'EN', tags: [], text: 'Done. See you Sunday!' },
 ];
 
 /** The deck's call log, played one line at a time once it scrolls into view. */

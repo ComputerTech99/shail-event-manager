@@ -1,12 +1,13 @@
 [
   {
     "id": "HACK2026",
-    "name": "Shail Demo Hackathon",
-    "date": "2026-12-13",
+    "name": "DevSummit Bangalore",
+    "date": "2026-11-29",
     "timezone": "Asia/Kolkata",
-    "venue": "the main auditorium",
+    "venue": "NIMHANS Convention Centre",
     "capacity": 4,
     "maxTeamSize": 4,
-    "enabled": true
+    "enabled": true,
+    "info": "Check-in opens at 9 am; the opening talk starts at 10 am and the event ends by 7 pm. Breakfast, lunch and evening snacks are free, with veg, non-veg and Jain options. Bring your laptop, charger and a college or government ID. Wi-Fi is available. Teams can have up to four people. There is no travel reimbursement. Anything else, the organisers will answer by email."
   }
 ]

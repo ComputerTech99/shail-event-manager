@@ -37,9 +37,9 @@ async function main() {
     promptEngine: [{
       id: "shail",
       agent: "Shail",
-      version: 4,
+      version: 5,
       model: "gpt-4.1-mini",
-      variables: ["name", "registrant_id", "event_name", "event_date", "venue"],
+      variables: ["name", "registrant_id", "event_name", "event_date", "venue", "event_info"],
       welcomeMessage: read("../prompt/shail-welcome.txt").trim(),
       systemPrompt: read("../prompt/shail-system.md"),
       extractionPrompt: read("../prompt/shail-extraction.txt"),

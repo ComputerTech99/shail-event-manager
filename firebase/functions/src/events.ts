@@ -14,6 +14,8 @@ export interface EventInput {
   capacity?: number;
   maxTeamSize?: number;
   enabled?: boolean;
+  /** Facts Shail can answer questions from. */
+  info?: string | null;
 }
 
 const ID_RE = /^[A-Z0-9][A-Z0-9_-]{1,40}$/;
@@ -46,6 +48,7 @@ export async function upsertEvent(opts: { eventId?: string; lumaUrl?: string; ev
     maxTeamSize: Number(input.maxTeamSize ?? prev?.maxTeamSize ?? DEFAULT_MAX_TEAM_SIZE),
     // New events start disabled so nothing is called by accident.
     enabled: input.enabled ?? prev?.enabled ?? false,
+    info: input.info !== undefined ? input.info : prev?.info ?? null,
   };
 
   const problems: string[] = [];

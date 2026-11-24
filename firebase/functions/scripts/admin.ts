@@ -2,7 +2,7 @@
  * Admin CLI for events, guest imports and launches.
  *
  *   npm run event  -- --id DEVFEST --name "DevFest Bengaluru" --date 2026-12-20 --venue "NIMHANS" --capacity 300 [--enable|--disable]
- *   npm run event  -- --luma https://lu.ma/abc123 [--id MYEVENT] [--capacity 120] [--venue "..."] [--enable]
+ *   npm run event  -- --luma https://lu.ma/abc123 [--id MYEVENT] [--capacity 120] [--venue "..."] [--enable] [--info "Check-in 9 am. Lunch provided."]
  *   npm run import -- --event DEVFEST --csv guests.csv [--map luma | --map mapping.json] [--luma URL] [--dry-run]
  *   npm run launch -- --event DEVFEST [--statuses registered,maybe] [--dry-run] [--force]
  *   npm run dialer -- [--event DEVFEST]
@@ -50,6 +50,7 @@ function eventFields(a: Record<string, string | boolean>) {
   if (typeof a.name === "string") e.name = a.name;
   if (typeof a.date === "string") e.date = a.date;
   if (typeof a.venue === "string") e.venue = a.venue;
+  if (typeof a.info === "string") e.info = a.info;
   if (typeof a.timezone === "string") e.timezone = a.timezone;
   if (typeof a.capacity === "string") e.capacity = Number(a.capacity);
   if (typeof a["max-team-size"] === "string") e.maxTeamSize = Number(a["max-team-size"]);

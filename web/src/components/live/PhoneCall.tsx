@@ -7,9 +7,9 @@ import { Waveform } from './Motion';
 const LINES = [
   { lang: 'English', text: `Hi Aarav! This is ${BRAND.agentName} from the DevSummit team.` },
   { lang: 'Hinglish', text: 'Haan haan, sun pa raha hoon. Bolo!' },
-  { lang: 'हिन्दी', text: 'बढ़िया! आप Saturday को आ रहे हैं ना?' },
+  { lang: 'हिन्दी', text: 'बढ़िया! आप Sunday को आ रहे हैं ना?' },
   { lang: 'Hinglish', text: 'Pakka aaunga. Veg khaana, medium T-shirt.' },
-  { lang: 'English', text: "Done. You're all set. See you Saturday!" },
+  { lang: 'English', text: "Done. You're all set. See you Sunday!" },
 ];
 
 /** A phone on a live call: rings, picks up, then talks through English, Hindi and Hinglish. */

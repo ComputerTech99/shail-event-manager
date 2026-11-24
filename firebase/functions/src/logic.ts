@@ -41,7 +41,12 @@ export interface EventInfo {
   maxTeamSize: number;
   /** Master switch: launch and the dialer only call guests of enabled events. */
   enabled: boolean;
+  /** Facts Shail may use to answer questions (timings, check-in, food, parking, what to bring). Optional. */
+  info?: string | null;
 }
+
+/** Longest event_info we send per call: keeps the prompt small and the reply fast. */
+export const MAX_EVENT_INFO = 1200;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -59,7 +64,7 @@ export function spokenDate(e: Pick<EventInfo, "date" | "startAt" | "timezone">):
   return `${get("weekday")}, ${get("day")} ${get("month")} ${get("year")}`;
 }
 
-/** Shail's five call variables, derived from the registrant and their event. */
+/** Shail's call variables, derived from the registrant and their event. */
 export function callVariables(r: Pick<Registrant, "id" | "name">, e: EventInfo | null): Record<string, string> {
   return {
     name: r.name,
@@ -67,6 +72,7 @@ export function callVariables(r: Pick<Registrant, "id" | "name">, e: EventInfo |
     event_name: e?.name ?? "",
     event_date: e ? spokenDate(e) : "",
     venue: e?.venue ?? "",
+    event_info: (e?.info ?? "").trim().slice(0, MAX_EVENT_INFO),
   };
 }
 

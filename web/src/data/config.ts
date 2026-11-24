@@ -10,7 +10,7 @@ export const MAX_CONCURRENT_CALLS = 2;
 export const DEMO_EVENT: EventConfig = {
   type: 'conference',
   name: 'DevSummit Bangalore',
-  date: 'Sat 29 Nov',
+  date: 'Sun 29 Nov',
   venue: 'Bengaluru',
   capacity: 40,
   lumaUrl: null,
