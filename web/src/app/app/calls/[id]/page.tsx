@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { CallLog, parseTranscript } from '@/components/CallLog';
 import { Button, Label, Pill } from '@/components/ui';
 import { BRAND } from '@/config/brand';
@@ -13,7 +14,15 @@ const FIELDS: [string, string][] = [
   ['tshirt_size', 'T-shirt'], ['callback_time', 'Call back'], ['reason', 'Reason'], ['language', 'Language'],
 ];
 
-export default function CallDetail() {
+export default function CallDetailPage() {
+  return (
+    <Suspense fallback={<p className="mono py-10 text-[13px] text-muted">Opening the call…</p>}>
+      <CallDetail />
+    </Suspense>
+  );
+}
+
+function CallDetail() {
   const { id } = useParams<{ id: string }>();
   const d = useData();
   const c = d.calls.find((x) => x.id === id);

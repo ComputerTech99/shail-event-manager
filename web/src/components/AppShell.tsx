@@ -2,7 +2,7 @@
 import { BarChart3, Inbox, LayoutDashboard, ListOrdered, LogOut, Menu, PhoneCall, Settings2, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { Suspense, useState, type ReactNode } from 'react';
 import { BRAND } from '@/config/brand';
 import { outcomeOf } from '@/data/normalize';
 import { inbox } from '@/data/selectors';
@@ -84,7 +84,7 @@ function Chrome({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-panel lg:block"><Sidebar /></aside>
+      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-panel lg:block"><Suspense fallback={null}><Sidebar /></Suspense></aside>
 
       {/* Mobile top bar + drawer */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-panel px-4 py-3 lg:hidden">
@@ -97,7 +97,7 @@ function Chrome({ children }: { children: ReactNode }) {
           <button className="absolute inset-0 bg-[#111]/40" aria-label="Close menu" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-[280px] bg-panel">
             <button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-4 text-muted"><X size={20} /></button>
-            <Sidebar onNavigate={() => setOpen(false)} />
+            <Suspense fallback={null}><Sidebar onNavigate={() => setOpen(false)} /></Suspense>
           </aside>
         </div>
       )}
@@ -108,7 +108,7 @@ function Chrome({ children }: { children: ReactNode }) {
           <ThemeToggle />
         </div>
         <main className="mx-auto max-w-[1280px] px-4 pb-12 pt-6 sm:px-8 lg:pt-2">
-          {d.ready ? children : <p className="mono py-10 text-[13px] text-muted">Loading your event…</p>}
+          {children}
         </main>
       </div>
 
