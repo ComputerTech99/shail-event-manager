@@ -1,78 +1,112 @@
 'use client';
+import { ChevronRight, PhoneCall, PhoneIncoming, PhoneMissed, RotateCcw, Timer } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button, Label } from '@/components/ui';
-import { shortName } from '@/data/board';
+import { Avatar, Chip, OutcomeBadge } from '@/components/dash/Bits';
+import { PageHead } from '@/components/dash/Card';
+import { Counter } from '@/components/ui';
+import { BRAND } from '@/config/brand';
 import { isRetryable, outcomeOf, type Outcome } from '@/data/normalize';
 import { useData } from '@/data/store';
+import type { Call } from '@/data/types';
 import { cx } from '@/lib/cx';
 import { fmtClock, fmtDur } from '@/lib/format';
 
-const FILTERS: { key: 'all' | Outcome | 'missed'; label: string }[] = [
-  { key: 'all', label: 'All' }, { key: 'live', label: 'Live' }, { key: 'connected', label: 'Answered' }, { key: 'missed', label: 'Missed' },
+type Filter = 'all' | 'live' | 'connected' | 'missed';
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: 'all', label: 'All calls' }, { key: 'live', label: 'Live' }, { key: 'connected', label: 'Answered' }, { key: 'missed', label: 'Missed' },
 ];
-const OUTCOME: Record<Outcome, string> = { live: 'On the line', connected: 'Answered', no_answer: 'No answer', busy: 'Busy', failed: 'Failed' };
+const missed = (o: Outcome) => o === 'no_answer' || o === 'busy' || o === 'failed';
 
-function answers(x: Record<string, unknown>) {
+function answers(x: Record<string, unknown>): string[] {
   const intent = x.intent ?? x.attendance;
-  return [intent === 'cancelled' ? 'declined' : intent, x.team_size && `team of ${x.team_size}`, x.food_pref, x.tshirt_size].filter(Boolean).join(' · ');
+  return [
+    intent === 'confirmed' ? 'Coming' : intent === 'maybe' ? 'Maybe' : intent === 'cancelled' || intent === 'declined' ? "Can't come" : null,
+    x.team_size ? `Team of ${x.team_size}` : null,
+    x.food_pref ? String(x.food_pref) : null,
+    x.tshirt_size ? `Size ${x.tshirt_size}` : null,
+  ].filter(Boolean) as string[];
 }
 
 export default function Calls() {
   const d = useData();
-  const [f, setF] = useState<(typeof FILTERS)[number]['key']>('all');
-  const rows = d.calls.filter((c) => {
-    const o = outcomeOf(c);
-    return f === 'all' || (f === 'missed' ? ['no_answer', 'busy', 'failed'].includes(o) : o === f);
-  });
+  const [f, setF] = useState<Filter>('all');
+  const count = (k: Filter) => d.calls.filter((c) => k === 'all' || (k === 'missed' ? missed(outcomeOf(c)) : outcomeOf(c) === k)).length;
+  const rows = d.calls.filter((c) => f === 'all' || (f === 'missed' ? missed(outcomeOf(c)) : outcomeOf(c) === f));
+  const answered = count('connected');
+  const talk = d.calls.reduce((a, c) => a + (outcomeOf(c) === 'connected' ? c.durationSec ?? 0 : 0), 0);
+
+  const stats = [
+    { label: 'Calls made', value: d.calls.length, icon: PhoneCall },
+    { label: 'Answered', value: answered, icon: PhoneIncoming },
+    { label: 'Missed, will retry', value: count('missed'), icon: PhoneMissed },
+    { label: 'Avg answered call', value: answered ? Math.round(talk / answered) : 0, icon: Timer, fmt: (v: number) => fmtDur(v) },
+  ];
+
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
-        <div>
-          <h1 className="text-[22px] tracking-[-0.02em]">Calls</h1>
-          <Label>{d.calls.length} calls · {d.calls.filter((c) => outcomeOf(c) === 'connected').length} answered</Label>
-        </div>
-        <div className="flex gap-1" role="tablist" aria-label="Filter calls">
+    <>
+      <PageHead title="Calls" hint={`Every call ${BRAND.agentName} has made, newest first. Open one to read the conversation.`} />
+
+      <div className="mb-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-xl border border-line bg-panel p-4">
+            <div className="flex items-center justify-between text-[13px] text-muted">{s.label}<s.icon size={16} /></div>
+            <div className="mt-2 text-[28px] leading-none tracking-[-0.02em]">{s.fmt ? s.fmt(s.value) : <Counter value={s.value} />}</div>
+          </div>
+        ))}
+      </div>
+
+      <section className="overflow-hidden rounded-xl border border-line bg-panel">
+        <div className="flex flex-wrap gap-1.5 border-b border-line p-3" role="tablist" aria-label="Filter calls">
           {FILTERS.map((x) => (
             <button key={x.key} role="tab" aria-selected={f === x.key} onClick={() => setF(x.key)}
-              className={cx('rounded-pill px-3 py-1 text-[13px]', f === x.key ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
-              {x.label}
+              className={cx('inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] transition-colors', f === x.key ? 'bg-ink text-paper' : 'text-muted hover:bg-paper hover:text-ink')}>
+              {x.label}<span className={cx('mono rounded-full px-1.5 text-[11px]', f === x.key ? 'bg-paper/20' : 'bg-paper')}>{count(x.key)}</span>
             </button>
           ))}
         </div>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-[14px]">
-          <thead className="mono text-[11px] text-muted">
-            <tr className="rule-t rule-b">
-              <th className="px-4 py-2 font-normal sm:px-5">Time</th><th className="font-normal">Guest</th><th className="font-normal">Outcome</th>
-              <th className="font-normal">Length</th><th className="font-normal">Answers</th><th className="w-28" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((c) => {
+        <ul>
+          <AnimatePresence initial={false}>
+            {rows.map((c: Call) => {
               const o = outcomeOf(c);
+              const tags = answers(c.extractedData);
               return (
-                <tr key={c.id} className="rule-b hover:bg-paper">
-                  <td className="mono px-4 py-2.5 text-[13px] text-muted sm:px-5">{fmtClock(c.startedAt)}</td>
-                  <td><Link href={`/app/calls/${c.id}`} className="underline-offset-4 hover:underline">{shortName(c.name)}</Link></td>
-                  <td className={cx('mono text-[13px]', o === 'live' ? 'text-ink' : o === 'connected' ? '' : 'text-muted')}>
-                    {o === 'live' && <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-blue align-middle" />}{OUTCOME[o]}
-                  </td>
-                  <td className="mono text-[13px]">{c.durationSec ? fmtDur(c.durationSec) : '—'}</td>
-                  <td className="mono max-w-[260px] truncate text-[13px]">{answers(c.extractedData) || <span className="text-faint">—</span>}</td>
-                  <td className="pr-4 text-right sm:pr-5">
-                    {isRetryable(c) && (
-                      <Button tone="outline" className="!h-7 !px-3 !text-[12px]" disabled={d.pending[`call:${c.registrantId}`]} onClick={() => d.retry(c)}>Retry</Button>
+                <motion.li key={c.id} layout initial={{ opacity: 0, y: -8, backgroundColor: 'rgba(107,143,184,0.18)' }}
+                  animate={{ opacity: 1, y: 0, backgroundColor: 'rgba(107,143,184,0)' }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}
+                  className="border-b border-line last:border-b-0">
+                  <div className="flex items-center gap-4 px-4 py-3 hover:bg-paper/70 sm:px-5">
+                    <Avatar name={c.name} />
+                    <Link href={`/app/calls/${c.id}`} className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-[15px]">{c.name}</span>
+                        <OutcomeBadge outcome={o} />
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {tags.length ? tags.map((t) => <Chip key={t} tone={t === 'Coming' ? 'blue' : 'plain'}>{t}</Chip>)
+                          : <span className="text-[13px] text-muted">{o === 'live' ? 'Talking now…' : missed(o) ? `${BRAND.agentName} will try again later` : 'No answers saved'}</span>}
+                      </div>
+                    </Link>
+                    <div className="hidden text-right sm:block">
+                      <div className="mono text-[13px]">{fmtClock(c.startedAt)}</div>
+                      <div className="mono text-[12px] text-muted">{c.durationSec ? fmtDur(c.durationSec) : '—'}</div>
+                    </div>
+                    {isRetryable(c) ? (
+                      <button onClick={() => d.retry(c)} disabled={d.pending[`call:${c.registrantId}`]}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[12px] hover:border-ink disabled:opacity-40">
+                        <RotateCcw size={13} /> Retry
+                      </button>
+                    ) : (
+                      <Link href={`/app/calls/${c.id}`} aria-label={`Open call with ${c.name}`} className="text-muted hover:text-ink"><ChevronRight size={18} /></Link>
                     )}
-                  </td>
-                </tr>
+                  </div>
+                </motion.li>
               );
             })}
-          </tbody>
-        </table>
-        {!rows.length && <p className="px-5 py-8 text-[14px] text-muted">No calls match this filter yet.</p>}
-      </div>
-    </div>
+          </AnimatePresence>
+        </ul>
+        {!rows.length && <p className="px-5 py-10 text-center text-[15px] text-muted">No calls here yet.</p>}
+      </section>
+    </>
   );
 }
