@@ -25,8 +25,10 @@ const prompts = { system: "S", welcome: "W", hangup: "H", extraction: "E" };
 
 test("applyDesired: English by default, Hindi only when the caller asks", () => {
   const tc = applyDesired(live(), prompts).tasks[0].tools_config;
-  assert.equal(tc.transcriber.provider, "deepgram");
-  assert.equal(tc.transcriber.language, "en");
+  assert.equal(tc.transcriber.provider, "bolna");
+  assert.equal(tc.transcriber.model, "syl");
+  assert.equal(tc.transcriber.language, "hi", "Syl only accepts 'hi'");
+  assert.ok(tc.transcriber.context, "context helps short answers");
   assert.equal(tc.transcriber.vad_threshold, 0.5, "keeps live-only transcriber fields");
   assert.equal(tc.synthesizer.provider_config.language, "en-IN");
   const ml = tc.multilingual_config;
@@ -35,6 +37,7 @@ test("applyDesired: English by default, Hindi only when the caller asks", () => 
   assert.equal(ml.language_switch_trigger, "caller_requested");
   assert.deepEqual(Object.keys(ml.languages).sort(), ["en", "hi"]);
   assert.equal(ml.languages.hi.transcriber.provider, "sarvam");
+  assert.equal(ml.languages.en.transcriber.model, "syl");
   assert.equal(ml.languages.hi.synthesizer.provider_config.language, "hi-IN");
   assert.equal(ml.languages.en.synthesizer.provider_config.voice_id, ml.languages.hi.synthesizer.provider_config.voice_id, "same voice in both languages");
 });

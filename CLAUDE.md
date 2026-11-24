@@ -37,7 +37,10 @@ Source of truth: `firebase/functions/src/voice.ts`, applied only by `npm run age
   Bolna plays the language's `handoff_message`; the prompt says not to repeat it.
 - **Why per-language STT:** the first live call (exec `9eb62ecf…`) used Sarvam `hi` for everything; it wrote the caller's
   English in Devanagari ("आई कैन हियर यू"), so the LLM kept flipping to Hindi.
-  - English: Deepgram `nova-2` `en` (proven on earlier live calls), keywords boosted, no `language_hints`.
+  - English: **Bolna Syl** (`bolna`/`syl`), user's choice 2026-11-24. An API probe showed Syl accepts only language
+    `hi` (rejects `en`, `en-IN`, `hi-IN`, `multi`, `auto`), so English runs Syl in `hi` mode and the prompt says English
+    may arrive in Devanagari. Fallback if calls drift to Hindi: Deepgram `nova-2` `en` (proven live) in `voice.ts`.
+  - Both transcribers get a `context` line describing the calls (helps short answers).
   - Hindi: Sarvam `saaras:v4` `hi` (Bolna rejects `hi-IN` for Sarvam).
 - **TTS:** Sarvam `bulbul:v3` voice `priya` in both languages (`en-IN` / `hi-IN`), so it is one voice all call.
 - **Script convention:** English turns in Latin only; Hindi turns with Hindi in Devanagari and English words in Latin
@@ -50,10 +53,9 @@ Source of truth: `firebase/functions/src/voice.ts`, applied only by `npm run age
 - **Replies:** answers from `{event_info}` (event facts), answers questions before returning to the flow, takes several
   answers at once, never guesses, is honest about being an AI. Tool values and saved data always English
   (`canonicalExtraction` / `normalise` map Hindi answers as a safety net).
-- **Syl** (Bolna's own STT for short replies like "haan"/"ji"/"theek hai"; claims 93% on one-word replies): not in
-  Bolna's API docs or STT provider list as of 2026-11-24, so it can't be set from `voice.ts`. If it appears in the Bolna
-  dashboard, select it there, read the exact provider/model with `npm run agent -- show`, and pin it in `voice.ts`
-  (a sync otherwise overwrites dashboard changes).
+- **Syl** is not in Bolna's public API docs; its API values (`provider: "bolna"`, `model: "syl"`, `language: "hi"`)
+  came from the dashboard error and a probe with a throwaway agent (deleted). Dashboard edits are overwritten by sync:
+  change `voice.ts` instead.
 
 ## Bolna gotchas
 

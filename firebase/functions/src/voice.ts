@@ -14,11 +14,21 @@ const KEYWORDS = [
   'haan', 'nahi', 'theek hai', 'Hindi',
 ].map((k) => `${k}:2`).join(',');
 
-/** English speech-to-text: Deepgram, the model that ran Shail's first live calls. */
+/** What the calls are about: helps speech-to-text with short answers. Shown in Bolna as "Context". */
+const CONTEXT = 'Phone calls confirming attendance for a tech event in Bengaluru. Callers answer yes or no, '
+  + 'team names, team size, food (veg, non-veg or Jain) and T-shirt sizes from extra small to double XL.';
+
+/**
+ * English speech-to-text: Bolna's own Syl (user decision 2026-11-24), built for short Indian phone replies
+ * ("yes", "haan", "ji", "theek hai"). A probe of Bolna's API showed Syl accepts only language "hi"
+ * (en, en-IN, hi-IN, multi and auto are rejected), so English calls run Syl in "hi" mode. The prompt tells the
+ * LLM that English may arrive in Devanagari. Fallback if calls drift to Hindi: Deepgram nova-2 "en".
+ */
 export const TRANSCRIBER_EN = {
-  provider: 'deepgram',
-  model: 'nova-2',
-  language: 'en',
+  provider: 'bolna',
+  model: 'syl',
+  language: 'hi',
+  context: CONTEXT,
   stream: true,
   sampling_rate: 16000,
   encoding: 'linear16',
@@ -31,6 +41,7 @@ export const TRANSCRIBER_HI = {
   provider: 'sarvam',
   model: 'saaras:v4', // Bolna's recommended Sarvam model
   language: 'hi', // Bolna rejects "hi-IN" for Sarvam
+  context: CONTEXT,
   stream: true,
   sampling_rate: 16000,
   encoding: 'linear16',
