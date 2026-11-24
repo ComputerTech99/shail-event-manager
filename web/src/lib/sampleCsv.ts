@@ -19,7 +19,7 @@ export function sampleLumaCsv(): string {
   const lines = PEOPLE.map(([name, team, food, size], i) => {
     const [first, last] = name.split(' ');
     const status = i >= PEOPLE.length - 4 ? 'waitlist' : 'approved';
-    const phone = '+918797827294';
+    const phone = process.env.NEXT_PUBLIC_DEMO_PHONE || '+919000000000'; // demo-day number from web/.env.local (gitignored)
     return [`gst-${1000 + i}`, name, first, last, `${first.toLowerCase()}.${last.toLowerCase()}@example.com`, phone, status, team, food, size]
       .map((v) => (/[,"]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)).join(',');
   });

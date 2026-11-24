@@ -109,6 +109,10 @@ Not verified yet: a real call with the new voice (script convention by ear, Hing
 
 ## Open to-dos
 
+- [ ] **Before making the GitHub repo public:** `firebase/functions/src/queue.ts` (dialer) re-dials a hard-coded number
+  (the user's own) when Bolna rejects an unverified number on a trial account. Move it to a config param and redeploy,
+  then purge the number from git history (it is in earlier commits). Repo is private until then.
+
 - [ ] End-to-end promotion test: decline → waitlist #1 gets a call; both land in `calls`.
 - [ ] Callback scheduling: `callback_time` is free text; parse it into `notBeforeMs`.
 - [ ] Event Q&A only knows name, date and venue.
