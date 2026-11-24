@@ -26,7 +26,7 @@ export default function Calls() {
     return f === 'all' || (f === 'missed' ? ['no_answer', 'busy', 'failed'].includes(o) : o === f);
   });
   return (
-    <div className="frame bg-panel">
+    <div className="overflow-hidden rounded-xl border border-line bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
         <div>
           <h1 className="text-[22px] tracking-[-0.02em]">Calls</h1>

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Button, Label } from '@/components/ui';
+import { PageHead } from '@/components/dash/Card';
 import { BRAND } from '@/config/brand';
 import { inbox } from '@/data/selectors';
 import { useData, useNow } from '@/data/store';
@@ -13,7 +14,9 @@ export default function Inbox() {
   if (!now) return null;
   const box = inbox(d.registrants, d.calls, now);
   return (
-    <div className="frame grid bg-panel lg:grid-cols-3">
+    <>
+    <PageHead title="Inbox" hint={`Things that need a person: call backs that are due, requests ${BRAND.agentName} can't handle, and questions guests keep asking.`} />
+    <div className="overflow-hidden rounded-xl border border-line grid bg-panel lg:grid-cols-3">
       <section className="p-4 sm:p-5 lg:rule-r">
         <h2 className="text-[17px]">Call backs due</h2>
         <Label>People who asked {BRAND.agentName} to ring later</Label>
@@ -60,5 +63,6 @@ export default function Inbox() {
         {!box.questions.length && <p className="mt-3 text-[14px] text-muted">No questions yet.</p>}
       </section>
     </div>
+    </>
   );
 }

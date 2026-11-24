@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Button, Label } from '@/components/ui';
+import { PageHead } from '@/components/dash/Card';
 import { BRAND } from '@/config/brand';
 import { DEMO_EVENT } from '@/data/config';
 import { useData } from '@/data/store';
@@ -72,7 +73,9 @@ export default function Setup() {
   }
 
   return (
-    <div className="frame grid bg-panel lg:grid-cols-[16rem_1fr]">
+    <>
+    <PageHead title="Set up an event" hint={`Four short steps. ${BRAND.agentName} starts calling as soon as you launch.`} />
+    <div className="overflow-hidden rounded-xl border border-line grid bg-panel lg:grid-cols-[16rem_1fr]">
       <ol className="flex overflow-x-auto rule-b lg:block lg:rule-r lg:border-b-0">
         {STEPS.map((s, i) => (
           <li key={s} className="lg:rule-b">
@@ -168,5 +171,6 @@ export default function Setup() {
         </div>
       </section>
     </div>
+    </>
   );
 }
