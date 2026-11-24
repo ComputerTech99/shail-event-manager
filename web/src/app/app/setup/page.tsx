@@ -37,10 +37,11 @@ export default function Setup() {
   const d = useData();
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [ev, setEv] = useState<EventConfig>({ ...DEMO_EVENT, name: '', date: '', venue: '', capacity: 100 });
+  // Demo day: the wizard starts filled in with the pitch event and a sample guest list, so it can be clicked straight through.
+  const [ev, setEv] = useState<EventConfig>({ ...DEMO_EVENT, venue: 'NIMHANS Convention Centre' });
   const [luma, setLuma] = useState('');
   const [lumaState, setLumaState] = useState<{ busy: boolean; msg: string | null }>({ busy: false, msg: null });
-  const [csv, setCsv] = useState('');
+  const [csv, setCsv] = useState(() => sampleLumaCsv());
   const set = (p: Partial<EventConfig>) => setEv((e) => ({ ...e, ...p }));
 
   const parsed = useMemo(() => {
@@ -105,9 +106,9 @@ export default function Setup() {
         {step === 1 && (
           <>
             <h1 className="headline text-[28px]">Event details</h1>
-            <p className="mt-1 text-[14px] text-muted">{BRAND.agentName} says the name, date and venue on every call. Paste a public Luma link to fill them in.</p>
+            <p className="mt-1 text-[14px] text-muted">{BRAND.agentName} says the name, date and venue on every call. Paste a public Luma link to fill them in, or edit the demo event below.</p>
             <div className="mt-5 flex gap-2">
-              <input className={input + ' !mt-0'} placeholder="https://lu.ma/your-event" value={luma} onChange={(e) => setLuma(e.target.value)} aria-label="Luma link" />
+              <input className={input + ' !mt-0 min-w-0'} placeholder="https://lu.ma/your-event" value={luma} onChange={(e) => setLuma(e.target.value)} aria-label="Luma link" />
               <Button tone="outline" disabled={!luma.trim() || lumaState.busy} onClick={readLuma}>{lumaState.busy ? 'Reading…' : 'Fill in'}</Button>
             </div>
             {lumaState.msg && <p className="mono mt-2 text-[12px] text-muted">{lumaState.msg}</p>}
