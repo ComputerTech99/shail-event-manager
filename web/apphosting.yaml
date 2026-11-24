@@ -13,3 +13,19 @@ env:
     availability:
       - BUILD
       - RUNTIME
+
+  # Backend the web server calls for the dashboard's Demo call (server-side only).
+  - variable: SHAIL_API_BASE
+    value: https://asia-south1-riya-event-ops-485f.cloudfunctions.net
+    availability:
+      - RUNTIME
+
+  # Secrets from Secret Manager (never NEXT_PUBLIC_, never in the browser bundle).
+  - variable: SHAIL_ADMIN_TOKEN
+    secret: ADMIN_TOKEN
+    availability:
+      - RUNTIME
+  - variable: DASHBOARD_PASSCODE
+    secret: DASHBOARD_PASSCODE
+    availability:
+      - RUNTIME

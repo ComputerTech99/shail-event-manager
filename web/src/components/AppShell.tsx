@@ -1,7 +1,7 @@
 'use client';
 import { BarChart3, Inbox, LayoutDashboard, ListOrdered, LogOut, Menu, PhoneCall, Settings2, X } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Suspense, useState, type ReactNode } from 'react';
 import { BRAND } from '@/config/brand';
 import { outcomeOf } from '@/data/normalize';
@@ -23,6 +23,7 @@ const NAV = [
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
+  const router = useRouter();
   const d = useData();
   const ev = useEvent();
   const now = useNow(30_000);
@@ -73,7 +74,8 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           <div className="truncate text-[13px]">Organiser</div>
           <div className="truncate text-[11px] text-muted">organiser@devsummit.in</div>
         </div>
-        <Link href="/login" aria-label="Sign out" className="text-muted hover:text-ink"><LogOut size={16} /></Link>
+        <button aria-label="Sign out" className="text-muted hover:text-ink"
+          onClick={async () => { await fetch('/api/login', { method: 'DELETE' }); router.push('/login'); router.refresh(); }}><LogOut size={16} /></button>
       </div>
     </div>
   );
