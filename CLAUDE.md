@@ -7,7 +7,7 @@ Shail is an event-ops platform: a Bolna voice agent, also named **Shail** (femal
 
 ## Repository
 
-- Fresh git history (user's choice on 2026-11-24). Branch `main`, remote `origin` = **github.com/ComputerTech99/shail-event-manager** (private; HTTPS via `gh auth setup-git`). The old `riya-event-ops` GitHub repo must never be pushed to.
+- Fresh git history (user's choice on 2026-11-24). Branch `main`, remote `origin` = **github.com/ComputerTech99/shail-event-manager** (private until the steps in Open to-dos; history rewritten 2026-12-01 to purge a phone number; HTTPS via `gh auth setup-git`). The old `riya-event-ops` GitHub repo is deprecated (README notice pushed 2026-12-01; user to make it private and archive it) and must not be pushed to again.
 - Not tracked: `firebase/.secrets.local` (tokens), `**/*.local.json` (agent backups), `node_modules`, `lib/`.
 - `firebase/functions/.env.riya-event-ops-485f` **is** tracked: non-secret params only (agent ID, caller ID, dialer limits).
 
@@ -131,7 +131,9 @@ Not verified yet: a real call with the new voice (script convention by ear, Hing
 
 - [x] Dialer trial-account fallback no longer hard-codes a number: it redials the phone of `DEMO_REGISTRANT_ID` (R001, in
   Firestore). **Redeploy `dialerTick` and every function that dials** (`releaseSeat`, `bolnaWebhook`, `launchEvent`,
-  `placeCall`, `demoCall`) so the live code matches. Before the repo goes public, the number must also be purged from git history.
+  `placeCall`, `demoCall`) so the live code matches. History purged with `git filter-repo` and force-pushed (2026-12-01).
+- [ ] **To go public (user, in GitHub settings):** close PR #1 (ImgBot) and delete branch `imgbot` (both still hold the
+  old history), ask GitHub Support to remove `refs/pull/1/*` and cached commits, then switch visibility to public.
 
 - [ ] End-to-end promotion test: decline → waitlist #1 gets a call; both land in `calls`.
 - [ ] Callback scheduling: `callback_time` is free text; parse it into `notBeforeMs`.
