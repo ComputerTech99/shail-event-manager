@@ -39,6 +39,11 @@ export interface DialerDeps {
   fromNumber: string;
   maxConcurrent: number;
   window: { startHour: number; endHour: number; timezone: string };
+  /**
+   * Bolna trial accounts only ring verified numbers. When Bolna refuses a number for that reason, the dialer
+   * redials this registrant's phone instead (the presenter's own, kept in Firestore, never in git). Empty = off.
+   */
+  fallbackRegistrantId?: string;
   /** Test seam; defaults to the real Bolna client. */
   placeCall?: typeof placeCall;
 }
@@ -187,6 +192,13 @@ async function finish(item: QueueItem, status: QueueStatus, fields: Record<strin
 }
 
 /** Dial one claimed item. Never throws. */
+/** Phone of `deps.fallbackRegistrantId`, as E.164, or null when unset or invalid. */
+async function fallbackNumber(deps: DialerDeps): Promise<string | null> {
+  if (!deps.fallbackRegistrantId) return null;
+  const snap = await refs.registrant(deps.fallbackRegistrantId).get();
+  return snap.exists ? toE164(registrantFrom(snap).phone) : null;
+}
+
 async function dial(item: QueueItem, deps: DialerDeps): Promise<void> {
   try {
     const [regSnap, evSnap] = await Promise.all([refs.registrant(item.registrantId).get(), refs.event(item.eventId).get()]);
@@ -216,8 +228,9 @@ async function dial(item: QueueItem, deps: DialerDeps): Promise<void> {
         res = await doCall(to);
       } catch (firstErr) {
         const firstMsg = firstErr instanceof Error ? firstErr.message : String(firstErr);
-        if (/verified phone numbers/i.test(firstMsg) && to !== "+910000000000") {
-          res = await doCall("+910000000000");
+        const fallback = /verified phone numbers/i.test(firstMsg) ? await fallbackNumber(deps) : null;
+        if (fallback && fallback !== to) {
+          res = await doCall(fallback);
         } else {
           throw firstErr;
         }

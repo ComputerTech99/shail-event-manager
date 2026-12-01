@@ -129,9 +129,9 @@ Not verified yet: a real call with the new voice (script convention by ear, Hing
 - [ ] **After the pitch:** set `TOOL_MIN_INSTANCES=0` in `functions/.env.riya-event-ops-485f` and redeploy
   (`--force`): the warm lookup/save copies cost money while idle.
 
-- [ ] **Before making the GitHub repo public:** `firebase/functions/src/queue.ts` (dialer) re-dials a hard-coded number
-  (the user's own) when Bolna rejects an unverified number on a trial account. Move it to a config param and redeploy,
-  then purge the number from git history (it is in earlier commits). Repo is private until then.
+- [x] Dialer trial-account fallback no longer hard-codes a number: it redials the phone of `DEMO_REGISTRANT_ID` (R001, in
+  Firestore). **Redeploy `dialerTick` and every function that dials** (`releaseSeat`, `bolnaWebhook`, `launchEvent`,
+  `placeCall`, `demoCall`) so the live code matches. Before the repo goes public, the number must also be purged from git history.
 
 - [ ] End-to-end promotion test: decline → waitlist #1 gets a call; both land in `calls`.
 - [ ] Callback scheduling: `callback_time` is free text; parse it into `notBeforeMs`.

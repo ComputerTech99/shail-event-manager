@@ -25,6 +25,7 @@ const dialerDeps = (): DialerDeps => ({
   fromNumber: BOLNA_FROM_NUMBER.value(),
   maxConcurrent: Math.max(1, MAX_CONCURRENT_CALLS.value()),
   window: { startHour: CALL_START_HOUR.value(), endHour: CALL_END_HOUR.value(), timezone: CALL_TIMEZONE.value() },
+  fallbackRegistrantId: DEMO_REGISTRANT_ID.value(),
 });
 
 const fail = (res: Response, err: unknown, where: string) => {
