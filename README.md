@@ -8,7 +8,7 @@
 [![Tests](https://img.shields.io/badge/unit%20tests-17%20passing-16A34A?style=flat-square)](#testing)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 
-**Built for Build Out Loud: A Wispr Flow × Bolna Hackathon** · [Event page](https://luma.com/1a2rjj9r)
+**Built for Build Out Loud: A Wispr Flow × Bolna Hackathon** 
 
 Shail is a voice agent that phones every registrant of an event and does the work organisers normally do by hand:
 
@@ -27,7 +27,7 @@ This repository contains the whole system:
 | Backend | [`firebase/`](./firebase) | Firebase Cloud Functions 2nd gen · TypeScript · Node 22 · Cloud Firestore · Secret Manager · Cloud Scheduler |
 | Organiser dashboard | [`Ria Control/`](./Ria%20Control) | Expo SDK 58 · Expo Router · React Native Web · TypeScript · Firebase Auth + Firestore realtime |
 
-- **Live dashboard:** https://riya-event-ops-485f.web.app
+- **Live dashboard:** (https://shail-web--riya-event-ops-485f.asia-southeast1.hosted.app/)
 - **Backend:** `https://asia-south1-riya-event-ops-485f.cloudfunctions.net` (Mumbai region)
 
 ---
